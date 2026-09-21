@@ -1,149 +1,338 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rapport Final</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
-    <style>
-        body {
-            background: linear-gradient(135deg, #f0f4ff, #e6f0ff);
-        }
-        .table-container {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease;
-        }
-        .table-container:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-        }
-        .back-button {
-            transition: all 0.3s ease;
-        }
-        .back-button:hover {
-            transform: scale(1.05);
-        }
-    </style>
-</head>
-<body class="bg-gray-50 min-h-screen p-6">
-    <div class="container mx-auto">
-        <!-- Bouton de retour -->
-        <a href="{{ url_for('admin') }}" class="back-button bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-700 inline-block mb-8">
-            Retour
-        </a>
+{% extends "base.html" %}
+{% block title %}Rapport d'évaluation{% endblock %}
 
-        <!-- Titre principal -->
-        <h1 class="text-3xl font-bold text-center mb-8 text-gray-800">Rapport d’évaluation - Filière {{ filiere_name }} | {{ matiere_name }} - {{ classe_name }}</h1>
+{% block head_extra %}
+<script src='https://cdn.jsdelivr.net/npm/chart.js'></script>
+<style>
+    .report-header {
+        text-align: center;
+        padding: 24px;
+        background: linear-gradient(135deg, var(--primary-50), #ede9fe);
+        border-radius: var(--radius-lg);
+        margin-bottom: 32px;
+    }
+    .report-header h1 {
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--gray-900);
+        margin: 0 0 4px 0;
+    }
+    .report-header p {
+        color: var(--gray-600);
+        font-size: 14px;
+        margin: 0;
+    }
+    .metric-card {
+        padding: 20px;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-lg);
+        background: #fff;
+        transition: all var(--transition-base);
+    }
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+    .metric-card-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--gray-500);
+        margin-bottom: 8px;
+    }
+    .metric-card-value {
+        font-size: 28px;
+        font-weight: 800;
+        margin-bottom: 8px;
+    }
+    .metric-card-value.blue { color: var(--primary-600); }
+    .metric-card-value.green { color: #059669; }
+    .metric-card-value.purple { color: var(--purple-600); }
+    .metric-card-value.amber { color: #d97706; }
+    .metric-card-sub {
+        font-size: 12px;
+        color: var(--gray-400);
+    }
+    .section-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--gray-800);
+        margin-bottom: 16px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid var(--primary-100);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 32px;
+    }
+</style>
+{% endblock %}
 
-        <!-- Section 1 : Implication et Niveau de compétences des étudiants -->
-        <div class="table-container p-6 mb-8">
-            <h3 class="text-xl font-semibold mb-4 text-red-700">1. Implication et Niveau de compétences des étudiants</h3>
-            <table class="w-full">
-                <thead class="bg-red-50">
-                    <tr>
-                        <th class="p-4 text-left text-gray-700 font-bold">Critère</th>
-                        <th class="p-4 text-left text-gray-700 font-bold">Note Moyenne / 10</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Niveau d'implication moyen</td>
-                        <td class="p-4 text-gray-700">{{ avg_involvement }}</td>
-                    </tr>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Niveau de compétences initiales moyen</td>
-                        <td class="p-4 text-gray-700">{{ avg_initial_knowledge }}</td>
-                    </tr>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Niveau de compétences actuel moyen</td>
-                        <td class="p-4 text-gray-700">{{ avg_current_knowledge }}</td>
-                    </tr>
-                </tbody>
-            </table>
+{% block layout %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">🎓</div>
+                <div class="sidebar-logo-text">ITER Évaluation<small>Département ITER</small></div>
+            </div>
         </div>
-
-        <!-- Section 2 : Compétences du formateur -->
-        <div class="table-container p-6 mb-8">
-            <h3 class="text-xl font-semibold mb-4 text-slate-700">2. Compétences du formateur</h3>
-            <table class="w-full">
-                <thead class="bg-slate-100">
-                    <tr>
-                        <th class="p-4 text-left text-gray-700 font-bold">Critère</th>
-                        <th class="p-4 text-left text-gray-700 font-bold">Note Moyenne / 10</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Motivation et échanges avec le professeur</td>
-                        <td class="p-4 text-gray-700">{{ avg_professor_motivation }}</td>
-                    </tr>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Outils et méthodologies développés</td>
-                        <td class="p-4 text-gray-700">{{ avg_tools_methodology }}</td>
-                    </tr>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Exemples employés et exercices réalisés</td>
-                        <td class="p-4 text-gray-700">{{ avg_examples_exercises }}</td>
-                    </tr>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Pertinence et clarté des explications</td>
-                        <td class="p-4 text-gray-700">{{ avg_explanations_clarity }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Section 3 : Mesure de la capacité de mise en pratique des compétences acquises -->
-        <div class="table-container p-6 mb-8">
-            <h3 class="text-xl font-semibold mb-4 text-red-700">3. Mesure de la capacité de mise en pratique des compétences acquises</h3>
-            <table class="w-full">
-                <thead class="bg-rose-50">
-                    <tr>
-                        <th class="p-4 text-left text-gray-700 font-bold">Critère</th>
-                        <th class="p-4 text-left text-gray-700 font-bold">Pourcentage</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Pourcentage des étudiants capables de mettre en pratique les compétences</td>
-                        <td class="p-4 text-gray-700">{{ (practical_skills_yes / responses_len) * 100 | round(2) }}%</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Section 4 : Aspects du cours et Satisfaction générale -->
-        <div class="table-container p-6 mb-8">
-            <h3 class="text-xl font-semibold mb-4 text-red-600">4. Aspects du cours et Satisfaction générale</h3>
-            <table class="w-full">
-                <thead class="bg-red-50">
-                    <tr>
-                        <th class="p-4 text-left text-gray-700 font-bold">Critère</th>
-                        <th class="p-4 text-left text-gray-700 font-bold">Note Moyenne / 10</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Satisfaction avec l'organisation du cours</td>
-                        <td class="p-4 text-gray-700">{{ (course_organization_yes / responses_len) * 10 | round(2) }}</td>
-                    </tr>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Organisation pédagogique (emploi du temps, coordination, communication)</td>
-                        <td class="p-4 text-gray-700">{{ avg_schedule_organization | round(2) }}</td>
-                    </tr>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Qualité des infrastructures pédagogiques</td>
-                        <td class="p-4 text-gray-700">{{ avg_infrastructure_quality | round(2) }}</td>
-                    </tr>
-                    <tr class="border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">Satisfaction générale moyenne</td>
-                        <td class="p-4 text-gray-700">{{ avg_satisfaction_general }}</td>
-                    </tr>
-                </tbody>
-            </table>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Navigation</div>
+            <a href="{{ url_for('admin') }}" class="sidebar-link"><span class="icon">📊</span><span>Tableau de bord</span></a>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-link"><span class="icon">📈</span><span>Décisions</span></a>
+            <a href="{{ url_for('show_table') }}" class="sidebar-link"><span class="icon">📋</span><span>Réponses</span></a>
+            <a href="{{ url_for('admin_audit') }}" class="sidebar-link"><span class="icon">🔍</span><span>Journal d'audit</span></a>
+            <div class="sidebar-section-title">Compte</div>
+            <a href="{{ url_for('change_credentials') }}" class="sidebar-link"><span class="icon">🔑</span><span>Identifiants</span></a>
+            <a href="{{ url_for('logout') }}" class="sidebar-link"><span class="icon">🚪</span><span>Déconnexion</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">{{ session.get('username', 'A')[0]|upper }}</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">{{ session.get('username', 'Admin') }}</div>
+                    <div class="sidebar-user-role">Administrateur</div>
+                </div>
+            </div>
         </div>
     </div>
-</body>
-</html>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="top-header">
+            <div>
+                <h1 style="font-size:22px; font-weight:800; margin:0;">📊 Rapport d'évaluation</h1>
+                <p style="color:var(--gray-500); font-size:13px; margin:4px 0 0 0;">Filière {{ filiere_name }} — {{ matiere_name }} — {{ classe_name }}</p>
+            </div>
+            <a href="{{ url_for('admin') }}" class="btn btn-outline">← Retour</a>
+        </div>
+
+        <div class="page-content">
+            <!-- Report Header Banner -->
+            <div class="report-header">
+                <h1>📈 Rapport d'évaluation</h1>
+                <p>{{ matiere_name }} — {{ classe_name }} — Filière {{ filiere_name }}</p>
+            </div>
+
+            <!-- Section 1: Implication et Niveau de compétences -->
+            <div class="section-title">📚 1. Implication et Niveau de compétences des étudiants</div>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-card-label">Niveau d'implication moyen</div>
+                    <div class="metric-card-value blue">{{ avg_involvement }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill blue" style="width: {{ (avg_involvement|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Compétences initiales moyennes</div>
+                    <div class="metric-card-value purple">{{ avg_initial_knowledge }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill purple" style="width: {{ (avg_initial_knowledge|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Compétences actuelles moyennes</div>
+                    <div class="metric-card-value green">{{ avg_current_knowledge }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill green" style="width: {{ (avg_current_knowledge|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+            </div>
+
+            <!-- Section 2: Compétences du formateur -->
+            <div class="section-title">👨‍🏫 2. Compétences du formateur</div>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-card-label">Motivation et échanges</div>
+                    <div class="metric-card-value blue">{{ avg_professor_motivation }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill blue" style="width: {{ (avg_professor_motivation|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Outils et méthodologies</div>
+                    <div class="metric-card-value purple">{{ avg_tools_methodology }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill purple" style="width: {{ (avg_tools_methodology|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Exemples et exercices</div>
+                    <div class="metric-card-value green">{{ avg_examples_exercises }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill green" style="width: {{ (avg_examples_exercises|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Pertinence et clarté</div>
+                    <div class="metric-card-value blue">{{ avg_explanations_clarity }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill blue" style="width: {{ (avg_explanations_clarity|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+            </div>
+
+            <!-- Section 3: Mise en pratique -->
+            <div class="section-title">🎯 3. Capacité de mise en pratique</div>
+            <div class="metrics-grid">
+                <div class="metric-card" style="grid-column: span 2;">
+                    <div class="metric-card-label">Étudiants capables de mettre en pratique les compétences</div>
+                    <div class="metric-card-value green">{{ (practical_skills_yes / responses_len) * 100 | round(2) }}%</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill green" style="width: {{ (practical_skills_yes / responses_len) * 100 | round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">{{ practical_skills_yes }} sur {{ responses_len }} étudiants</div>
+                </div>
+            </div>
+
+            <!-- Section 4: Aspects du cours et satisfaction -->
+            <div class="section-title">⭐ 4. Aspects du cours et Satisfaction générale</div>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-card-label">Organisation du cours</div>
+                    <div class="metric-card-value blue">{{ (course_organization_yes / responses_len) * 10 | round(2) }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill blue" style="width: {{ (course_organization_yes / responses_len) * 100 | round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Organisation pédagogique</div>
+                    <div class="metric-card-value purple">{{ avg_schedule_organization | round(2) }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill purple" style="width: {{ (avg_schedule_organization|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Infrastructures pédagogiques</div>
+                    <div class="metric-card-value green">{{ avg_infrastructure_quality | round(2) }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill green" style="width: {{ (avg_infrastructure_quality|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Satisfaction générale</div>
+                    <div class="metric-card-value amber">{{ avg_satisfaction_general }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill blue" style="width: {{ (avg_satisfaction_general|float / 10 * 100)|round(0) }}%"></div>
+                    </div>
+                    <div class="metric-card-sub">sur 10</div>
+                </div>
+            </div>
+
+            <!-- Radar Chart -->
+            <div class="card" style="margin-bottom:32px;">
+                <div class="card-header">
+                    <h2 style="font-size:16px; font-weight:700; margin:0;">🕸️ Vue d'ensemble — Radar</h2>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: [
+                'Implication',
+                'Compétences initiales',
+                'Compétences actuelles',
+                'Motivation prof.',
+                'Outils & méthodes',
+                'Exemples & exercices',
+                'Clarté explications',
+                'Organisation cours',
+                'Organisation péda.',
+                'Infrastructures',
+                'Satisfaction générale'
+            ],
+            datasets: [{
+                label: 'Scores moyens',
+                data: [
+                    {{ avg_involvement }},
+                    {{ avg_initial_knowledge }},
+                    {{ avg_current_knowledge }},
+                    {{ avg_professor_motivation }},
+                    {{ avg_tools_methodology }},
+                    {{ avg_examples_exercises }},
+                    {{ avg_explanations_clarity }},
+                    {{ (course_organization_yes / responses_len) * 10 | round(2) }},
+                    {{ avg_schedule_organization | round(2) }},
+                    {{ avg_infrastructure_quality | round(2) }},
+                    {{ avg_satisfaction_general }}
+                ],
+                backgroundColor: 'rgba(37, 99, 235, 0.15)',
+                borderColor: 'rgba(37, 99, 235, 0.8)',
+                borderWidth: 2,
+                pointBackgroundColor: 'rgba(37, 99, 235, 1)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 10,
+                    ticks: {
+                        stepSize: 2,
+                        backdropColor: 'transparent',
+                        font: { size: 11 }
+                    },
+                    grid: {
+                        color: 'rgba(0,0,0,0.06)'
+                    },
+                    angleLines: {
+                        color: 'rgba(0,0,0,0.08)'
+                    },
+                    pointLabels: {
+                        font: { size: 11, weight: '600' },
+                        color: '#4b5563'
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: {
+                        font: { size: 13, weight: '600' },
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

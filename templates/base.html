@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Système Web d'Évaluation des Enseignements — Département ITER, UTT-LOKO">
+    <title>{% block title %}ITER Évaluation{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+{# =============== LAYOUT SELECTOR =============== #}
+{% block layout %}{% endblock %}
+
+{# =============== FLASH MESSAGES (injected via JS) =============== #}
+<div id="flash-container" style="position:fixed;top:20px;right:24px;z-index:9999;width:400px;max-width:90vw;">
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+{% for category, message in messages %}
+    <div class="alert alert-{{ 'danger' if category == 'error' else category }}" style="margin-bottom:8px;">
+        <span>{% if category == 'success' %}✅{% elif category == 'danger' or category == 'error' %}❌{% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}</span>
+        <span>{{ message }}</span>
+        <button class="alert-dismiss" onclick="this.parentElement.remove()">&times;</button>
+    </div>
+{% endfor %}
+{% endif %}
+{% endwith %}
+</div>
+
+<script>
+// Auto-dismiss flash messages after 5s
+setTimeout(()=>{
+    document.querySelectorAll('#flash-container .alert').forEach(el=>{
+        el.style.transition='opacity .4s ease';
+        el.style.opacity='0';
+        setTimeout(()=>el.remove(),400);
+    });
+},5000);
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

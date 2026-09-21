@@ -1,36 +1,83 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Modifier Questionnaire</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
-</head>
-<body class="bg-gray-50 min-h-screen p-6">
-    <div class="max-w-2xl mx-auto bg-white rounded-xl shadow p-6">
-        <h1 class="text-2xl font-bold text-red-700 mb-6">Modifier le questionnaire</h1>
+{% extends "base.html" %}
+{% block title %}Modifier le questionnaire{% endblock %}
 
-        <form method="POST" class="space-y-4">
-            <div>
-                <label class="block font-semibold mb-1">Titre</label>
-                <input type="text" name="questionnaire_title" value="{{ questionnaire.title }}" required class="w-full p-2 border rounded">
+{% block layout %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">🎓</div>
+                <div class="sidebar-logo-text">ITER Évaluation<small>Département ITER</small></div>
             </div>
-
-            <div>
-                <label class="block font-semibold mb-1">Description</label>
-                <textarea name="questionnaire_description" rows="4" class="w-full p-2 border rounded">{{ questionnaire.description or '' }}</textarea>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Navigation</div>
+            <a href="{{ url_for('admin') }}" class="sidebar-link"><span class="icon">📊</span><span>Tableau de bord</span></a>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-link"><span class="icon">📈</span><span>Décisions</span></a>
+            <a href="{{ url_for('show_table') }}" class="sidebar-link"><span class="icon">📋</span><span>Réponses</span></a>
+            <a href="{{ url_for('admin_audit') }}" class="sidebar-link"><span class="icon">🔍</span><span>Journal d'audit</span></a>
+            <div class="sidebar-section-title">Compte</div>
+            <a href="{{ url_for('change_credentials') }}" class="sidebar-link"><span class="icon">🔑</span><span>Identifiants</span></a>
+            <a href="{{ url_for('logout') }}" class="sidebar-link"><span class="icon">🚪</span><span>Déconnexion</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">{{ session.get('username', 'A')[0]|upper }}</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">{{ session.get('username', 'Admin') }}</div>
+                    <div class="sidebar-user-role">Administrateur</div>
+                </div>
             </div>
-
-            <label class="inline-flex items-center gap-2 text-sm">
-                <input type="checkbox" name="questionnaire_active" value="1" {% if questionnaire.is_active %}checked{% endif %}>
-                Actif
-            </label>
-
-            <div class="flex items-center gap-3 pt-2">
-                <button class="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800">Enregistrer</button>
-                <a href="{{ url_for('admin') }}" class="bg-gray-200 text-gray-800 px-4 py-2 rounded hover:bg-gray-300">Annuler</a>
-            </div>
-        </form>
+        </div>
     </div>
-</body>
-</html>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="top-header">
+            <div>
+                <h1 style="font-size:22px; font-weight:800; margin:0;">📝 Modifier le questionnaire</h1>
+                <p style="color:var(--gray-500); font-size:13px; margin:4px 0 0 0;">Modifiez les informations du questionnaire d'évaluation</p>
+            </div>
+            <a href="{{ url_for('admin') }}" class="btn btn-outline">← Retour</a>
+        </div>
+
+        <div class="page-content">
+            <div style="max-width:640px;">
+                <div class="card animate-scale-in">
+                    <div class="card-header">
+                        <h2 style="font-size:16px; font-weight:700; margin:0;">Détails du questionnaire</h2>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                            <div class="form-group">
+                                <label class="form-label">Titre</label>
+                                <input type="text" name="questionnaire_title" value="{{ questionnaire.title }}" required class="form-input">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Description</label>
+                                <textarea name="questionnaire_description" rows="4" class="form-textarea" placeholder="Description du questionnaire...">{{ questionnaire.description or '' }}</textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; font-weight:500; color:var(--gray-700);">
+                                    <input type="checkbox" name="questionnaire_active" value="1" {% if questionnaire.is_active %}checked{% endif %} style="width:18px; height:18px; accent-color:var(--primary-600);">
+                                    Questionnaire actif
+                                </label>
+                            </div>
+
+                            <div style="display:flex; align-items:center; gap:12px; padding-top:8px; border-top:1px solid var(--gray-100); margin-top:8px;">
+                                <button type="submit" class="btn btn-primary">💾 Enregistrer</button>
+                                <a href="{{ url_for('admin') }}" class="btn btn-outline">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

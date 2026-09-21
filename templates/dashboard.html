@@ -1,100 +1,279 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Décisionnel ITER</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
-</head>
-<body class="bg-gray-100 min-h-screen p-3 sm:p-6">
-    <div class="container mx-auto">
-        <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3 mb-6">
-            <h1 class="text-xl sm:text-3xl font-bold text-gray-800">Dashboard décisionnel ITER</h1>
-            <a href="{{ url_for('admin') }}" class="bg-gray-700 text-white px-4 py-2 rounded">Retour admin</a>
-        </div>
+{% extends "base.html" %}
 
-        <div class="bg-white p-6 rounded-lg shadow mb-6">
-            <form method="GET" action="{{ url_for('dashboard') }}" class="grid md:grid-cols-4 gap-4">
-                <select name="classe" id="dashboard_class" class="p-2 border rounded">
-                    <option value="">Toutes les classes</option>
-                    {% for classe in classes %}
-                        <option value="{{ classe.nom }}" {% if selected.classe == classe.nom %}selected{% endif %}>{{ classe.nom }}</option>
-                    {% endfor %}
-                </select>
-                <select name="filiere" id="dashboard_filiere" class="p-2 border rounded">
-                    <option value="">Toutes les filières</option>
-                    {% for filiere in filieres %}
-                        <option value="{{ filiere }}" {% if selected.filiere == filiere %}selected{% endif %}>{{ filiere }}</option>
-                    {% endfor %}
-                </select>
-                <select name="matiere" id="dashboard_matiere" class="p-2 border rounded">
-                    <option value="">Toutes les matières</option>
-                    {% for matiere in matieres %}
-                        <option
-                            value="{{ matiere.nom }}"
-                            data-class-name="{{ matiere.class_name }}"
-                            data-filiere-name="{{ matiere.filiere_name }}"
-                            {% if selected.matiere == matiere.nom %}selected{% endif %}
-                        >
-                            {{ matiere.nom }}
-                        </option>
-                    {% endfor %}
-                </select>
-                <button class="bg-red-700 text-white rounded px-4 py-2">Appliquer</button>
-            </form>
+{% block title %}Tableau de Décision{% endblock %}
 
-            <div class="mt-4">
-                <a class="text-red-700 underline" href="{{ url_for('dashboard_export_csv', filiere=selected.filiere, classe=selected.classe, matiere=selected.matiere) }}">Télécharger l'export CSV</a>
-                <span class="mx-2 text-gray-400">|</span>
-                <a class="text-red-700 underline" href="{{ url_for('dashboard_export_pdf', filiere=selected.filiere, classe=selected.classe, matiere=selected.matiere) }}">Télécharger l'export PDF</a>
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block layout %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">🎓</div>
+                <div class="sidebar-logo-text">ITER Évaluation<small>Département ITER</small></div>
             </div>
         </div>
-
-        <div class="grid md:grid-cols-5 gap-4">
-            <div class="bg-white p-4 rounded shadow"><p class="text-sm text-gray-500">Participations</p><p class="text-2xl font-bold">{{ metrics.participation }}</p></div>
-            <div class="bg-white p-4 rounded shadow"><p class="text-sm text-gray-500">Satisfaction globale /10</p><p class="text-2xl font-bold">{{ metrics.satisfaction }}</p></div>
-            <div class="bg-white p-4 rounded shadow"><p class="text-sm text-gray-500">Organisation /10</p><p class="text-2xl font-bold">{{ metrics.organization }}</p></div>
-            <div class="bg-white p-4 rounded shadow"><p class="text-sm text-gray-500">Infrastructures /10</p><p class="text-2xl font-bold">{{ metrics.infrastructure }}</p></div>
-            <div class="bg-white p-4 rounded shadow"><p class="text-sm text-gray-500">Pédagogie /10</p><p class="text-2xl font-bold">{{ metrics.pedagogy }}</p></div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Navigation</div>
+            <a href="{{ url_for('admin') }}" class="sidebar-link"><span class="icon">📊</span><span>Tableau de bord</span></a>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-link active"><span class="icon">📈</span><span>Décisions</span></a>
+            <a href="{{ url_for('show_table') }}" class="sidebar-link"><span class="icon">📋</span><span>Réponses</span></a>
+            <a href="{{ url_for('admin_audit') }}" class="sidebar-link"><span class="icon">🔍</span><span>Journal d'audit</span></a>
+            <div class="sidebar-section-title">Compte</div>
+            <a href="{{ url_for('change_credentials') }}" class="sidebar-link"><span class="icon">🔑</span><span>Identifiants</span></a>
+            <a href="{{ url_for('logout') }}" class="sidebar-link"><span class="icon">🚪</span><span>Déconnexion</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">{{ session.get('username', 'A')[0]|upper }}</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">{{ session.get('username', 'Admin') }}</div>
+                    <div class="sidebar-user-role">Administrateur</div>
+                </div>
+            </div>
         </div>
     </div>
-    <script>
-        const dashboardClassSelect = document.getElementById('dashboard_class');
-        const dashboardFiliereSelect = document.getElementById('dashboard_filiere');
-        const dashboardMatiereSelect = document.getElementById('dashboard_matiere');
 
-        function updateDashboardFilters() {
-            if (!dashboardClassSelect || !dashboardFiliereSelect || !dashboardMatiereSelect) return;
-            const selectedClass = dashboardClassSelect.value;
-            const isL1 = selectedClass === 'L1';
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="top-header">
+            <h1>Tableau de Décision</h1>
+            <p>Analyse décisionnelle des évaluations</p>
+        </div>
 
-            for (const option of dashboardFiliereSelect.options) {
-                if (!option.value) continue;
-                option.hidden = isL1 ? option.value !== 'L1 (sans filière)' : option.value === 'L1 (sans filière)';
-            }
-            if (isL1) {
-                dashboardFiliereSelect.value = 'L1 (sans filière)';
-            } else if (dashboardFiliereSelect.value === 'L1 (sans filière)') {
-                dashboardFiliereSelect.value = '';
-            }
+        <div class="page-content">
+            <!-- Filter Card -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header">
+                    <h3>🔎 Filtres</h3>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('dashboard') }}">
+                        <div class="form-row form-row-3" style="align-items: flex-end;">
+                            <div class="form-group">
+                                <label class="form-label" for="dashboard_class">Classe</label>
+                                <select name="classe" id="dashboard_class" class="form-select">
+                                    <option value="">Toutes les classes</option>
+                                    {% for classe in classes %}
+                                        <option value="{{ classe.nom }}" {% if selected.classe == classe.nom %}selected{% endif %}>{{ classe.nom }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="dashboard_filiere">Filière</label>
+                                <select name="filiere" id="dashboard_filiere" class="form-select">
+                                    <option value="">Toutes les filières</option>
+                                    {% for filiere in filieres %}
+                                        <option value="{{ filiere }}" {% if selected.filiere == filiere %}selected{% endif %}>{{ filiere }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="dashboard_matiere">Matière</label>
+                                <select name="matiere" id="dashboard_matiere" class="form-select">
+                                    <option value="">Toutes les matières</option>
+                                    {% for matiere in matieres %}
+                                        <option
+                                            value="{{ matiere.nom }}"
+                                            data-class-name="{{ matiere.class_name }}"
+                                            data-filiere-name="{{ matiere.filiere_name }}"
+                                            {% if selected.matiere == matiere.nom %}selected{% endif %}
+                                        >
+                                            {{ matiere.nom }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 1rem; align-items: center; margin-top: 1rem;">
+                            <button type="submit" class="btn btn-primary">Appliquer les filtres</button>
+                            <a class="btn btn-outline" href="{{ url_for('dashboard_export_csv', filiere=selected.filiere, classe=selected.classe, matiere=selected.matiere) }}">📥 Export CSV</a>
+                            <a class="btn btn-outline" href="{{ url_for('dashboard_export_pdf', filiere=selected.filiere, classe=selected.classe, matiere=selected.matiere) }}">📄 Export PDF</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
 
-            const selectedFiliere = dashboardFiliereSelect.value;
-            const visibleValues = [];
-            for (const option of dashboardMatiereSelect.options) {
-                if (!option.value) continue;
-                const classMatch = !selectedClass || option.dataset.className === selectedClass || option.dataset.className === 'ALL';
-                const filiereMatch = !selectedFiliere || option.dataset.filiereName === selectedFiliere || option.dataset.filiereName === 'Tronc commun' || option.dataset.filiereName === 'ALL';
-                option.hidden = !(classMatch && filiereMatch);
-                if (!option.hidden) visibleValues.push(option.value);
-            }
-            if (!visibleValues.includes(dashboardMatiereSelect.value)) {
-                dashboardMatiereSelect.value = '';
-            }
+            <!-- Stats Grid -->
+            <div class="stats-grid" style="margin-bottom: 1.5rem;">
+                <div class="stat-card">
+                    <div class="stat-card-icon">👥</div>
+                    <div class="stat-card-value">{{ metrics.participation }}</div>
+                    <div class="stat-card-label">Participations</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon">⭐</div>
+                    <div class="stat-card-value">{{ metrics.satisfaction }}</div>
+                    <div class="stat-card-label">Satisfaction /10</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon">📐</div>
+                    <div class="stat-card-value">{{ metrics.organization }}</div>
+                    <div class="stat-card-label">Organisation /10</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon">🏗️</div>
+                    <div class="stat-card-value">{{ metrics.infrastructure }}</div>
+                    <div class="stat-card-label">Infrastructures /10</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon">📚</div>
+                    <div class="stat-card-value">{{ metrics.pedagogy }}</div>
+                    <div class="stat-card-label">Pédagogie /10</div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>📊 Scores par Dimension</h3>
+                    </div>
+                    <div class="card-body" style="display: flex; justify-content: center; align-items: center;">
+                        <canvas id="radarChart" width="400" height="350"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>📉 Comparaison des Scores</h3>
+                    </div>
+                    <div class="card-body" style="display: flex; justify-content: center; align-items: center;">
+                        <canvas id="barChart" width="400" height="350"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Filter logic
+    const dashboardClassSelect = document.getElementById('dashboard_class');
+    const dashboardFiliereSelect = document.getElementById('dashboard_filiere');
+    const dashboardMatiereSelect = document.getElementById('dashboard_matiere');
+
+    function updateDashboardFilters() {
+        if (!dashboardClassSelect || !dashboardFiliereSelect || !dashboardMatiereSelect) return;
+        const selectedClass = dashboardClassSelect.value;
+        const isL1 = selectedClass === 'L1';
+
+        for (const option of dashboardFiliereSelect.options) {
+            if (!option.value) continue;
+            option.hidden = isL1 ? option.value !== 'L1 (sans filière)' : option.value === 'L1 (sans filière)';
+        }
+        if (isL1) {
+            dashboardFiliereSelect.value = 'L1 (sans filière)';
+        } else if (dashboardFiliereSelect.value === 'L1 (sans filière)') {
+            dashboardFiliereSelect.value = '';
         }
 
-        dashboardClassSelect?.addEventListener('change', updateDashboardFilters);
-        dashboardFiliereSelect?.addEventListener('change', updateDashboardFilters);
-        updateDashboardFilters();
-    </script>
-</body>
-</html>
+        const selectedFiliere = dashboardFiliereSelect.value;
+        const visibleValues = [];
+        for (const option of dashboardMatiereSelect.options) {
+            if (!option.value) continue;
+            const classMatch = !selectedClass || option.dataset.className === selectedClass || option.dataset.className === 'ALL';
+            const filiereMatch = !selectedFiliere || option.dataset.filiereName === selectedFiliere || option.dataset.filiereName === 'Tronc commun' || option.dataset.filiereName === 'ALL';
+            option.hidden = !(classMatch && filiereMatch);
+            if (!option.hidden) visibleValues.push(option.value);
+        }
+        if (!visibleValues.includes(dashboardMatiereSelect.value)) {
+            dashboardMatiereSelect.value = '';
+        }
+    }
+
+    dashboardClassSelect?.addEventListener('change', updateDashboardFilters);
+    dashboardFiliereSelect?.addEventListener('change', updateDashboardFilters);
+    updateDashboardFilters();
+
+    // Chart.js - Radar Chart
+    const radarData = {
+        labels: ['Satisfaction', 'Organisation', 'Infrastructures', 'Pédagogie'],
+        datasets: [{
+            label: 'Scores moyens',
+            data: [
+                {{ metrics.satisfaction }},
+                {{ metrics.organization }},
+                {{ metrics.infrastructure }},
+                {{ metrics.pedagogy }}
+            ],
+            backgroundColor: 'rgba(185, 28, 28, 0.15)',
+            borderColor: 'rgba(185, 28, 28, 0.8)',
+            pointBackgroundColor: 'rgba(185, 28, 28, 1)',
+            pointBorderColor: '#fff',
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: 'rgba(185, 28, 28, 1)',
+            borderWidth: 2
+        }]
+    };
+
+    new Chart(document.getElementById('radarChart'), {
+        type: 'radar',
+        data: radarData,
+        options: {
+            responsive: true,
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 10,
+                    ticks: { stepSize: 2, font: { size: 11 } },
+                    pointLabels: { font: { size: 13, weight: 'bold' } }
+                }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+
+    // Chart.js - Bar Chart
+    const barData = {
+        labels: ['Satisfaction', 'Organisation', 'Infrastructures', 'Pédagogie'],
+        datasets: [{
+            label: 'Score /10',
+            data: [
+                {{ metrics.satisfaction }},
+                {{ metrics.organization }},
+                {{ metrics.infrastructure }},
+                {{ metrics.pedagogy }}
+            ],
+            backgroundColor: [
+                'rgba(185, 28, 28, 0.7)',
+                'rgba(234, 88, 12, 0.7)',
+                'rgba(59, 130, 246, 0.7)',
+                'rgba(16, 185, 129, 0.7)'
+            ],
+            borderColor: [
+                'rgba(185, 28, 28, 1)',
+                'rgba(234, 88, 12, 1)',
+                'rgba(59, 130, 246, 1)',
+                'rgba(16, 185, 129, 1)'
+            ],
+            borderWidth: 2,
+            borderRadius: 8
+        }]
+    };
+
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: barData,
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 10,
+                    ticks: { stepSize: 2 }
+                }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+</script>
+{% endblock %}

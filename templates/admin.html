@@ -1,398 +1,687 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Page Administrateur</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
-</head>
-<body class="bg-gray-50 min-h-screen p-3 sm:p-6">
-    <nav class="bg-gradient-to-r from-red-700 to-red-900 p-4 text-white mb-8 shadow-lg rounded">
-        <div class="container mx-auto flex flex-col md:flex-row md:justify-between md:items-center gap-3">
-            <h3 class="text-lg sm:text-2xl font-bold">Administration ITER - UTT-LOKO</h3>
-            <div class="flex flex-wrap gap-3 text-sm sm:text-base">
-                <a href="{{ url_for('home') }}" class="hover:text-gray-200 transition">Accueil</a>
-                <a href="{{ url_for('change_credentials') }}" class="hover:text-gray-200 transition">Modifier les identifiants</a>
-                <a href="{{ url_for('show_table') }}" class="hover:text-gray-200 transition">Afficher les réponses</a>
-                <a href="{{ url_for('admin_audit') }}" class="hover:text-gray-200 transition">Journal d'audit</a>
-                <a href="{{ url_for('logout') }}" class="text-red-300 hover:text-red-200 transition">Se déconnecter</a>
+{% extends "base.html" %}
+{% block title %}Administration — ITER Évaluation{% endblock %}
+
+{% block layout %}
+<div class="app-layout">
+
+    <!-- ═══════════════ SIDEBAR ═══════════════ -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">🎓</div>
+                <div class="sidebar-logo-text">ITER Évaluation<small>Département ITER</small></div>
             </div>
         </div>
-    </nav>
-
-    <div class="container mx-auto space-y-8">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="space-y-2">
-                    {% for category, message in messages %}
-                        <p class="p-3 rounded {{ 'bg-red-100 text-red-700' if category in ['danger'] else 'bg-yellow-100 text-yellow-700' if category in ['warning'] else 'bg-green-100 text-green-700' }}">{{ message }}</p>
-                    {% endfor %}
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Navigation</div>
+            <a href="{{ url_for('admin') }}" class="sidebar-link active"><span class="icon">📊</span><span>Tableau de bord</span></a>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-link"><span class="icon">📈</span><span>Décisions</span></a>
+            <a href="{{ url_for('show_table') }}" class="sidebar-link"><span class="icon">📋</span><span>Réponses</span></a>
+            <a href="{{ url_for('admin_audit') }}" class="sidebar-link"><span class="icon">🔍</span><span>Journal d'audit</span></a>
+            <div class="sidebar-section-title">Compte</div>
+            <a href="{{ url_for('change_credentials') }}" class="sidebar-link"><span class="icon">🔑</span><span>Identifiants</span></a>
+            <a href="{{ url_for('logout') }}" class="sidebar-link"><span class="icon">🚪</span><span>Déconnexion</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">{{ session.get('username', 'A')[0]|upper }}</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">{{ session.get('username', 'Admin') }}</div>
+                    <div class="sidebar-user-role">Administrateur</div>
                 </div>
-            {% endif %}
-        {% endwith %}
-
-        <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="text-2xl font-bold mb-4 text-red-700">Phase 3 - Campagnes & tokens anonymes</h2>
-
-            <div class="grid md:grid-cols-2 gap-6">
-                <div class="border rounded-lg p-4">
-                    <h3 class="text-lg font-semibold mb-3">Créer une campagne</h3>
-                    <form method="POST" action="{{ url_for('create_campaign') }}" class="space-y-3">
-                        <input type="text" name="campaign_name" placeholder="Ex: Campagne S1 2026" required class="w-full p-2 border rounded">
-                        <button class="bg-red-700 text-white px-4 py-2 rounded">Créer</button>
-                    </form>
-                </div>
-
-                <div class="border rounded-lg p-4">
-                    <h3 class="text-lg font-semibold mb-3">Générer des tokens</h3>
-                    <form method="POST" action="{{ url_for('generate_tokens') }}" class="space-y-3">
-                        <select name="campaign_id" required class="w-full p-2 border rounded">
-                            <option value="">Campagne</option>
-                            {% for campaign in campaigns %}
-                                <option value="{{ campaign.id }}">{{ campaign.name }} {% if campaign.is_active %}- ACTIVE{% endif %}</option>
-                            {% endfor %}
-                        </select>
-                        <select name="classe_name" id="token_class_name" required class="w-full p-2 border rounded">
-                            <option value="">Classe</option>
-                            {% for classe in classes %}<option value="{{ classe.nom }}">{{ classe.nom }}</option>{% endfor %}
-                        </select>
-                        <select name="filiere" id="token_filiere" required class="w-full p-2 border rounded">
-                            <option value="">Filière</option>
-                            {% for filiere in filieres %}<option value="{{ filiere }}">{{ filiere }}</option>{% endfor %}
-                        </select>
-                        <select name="subject_name" id="token_subject_name" required class="w-full p-2 border rounded">
-                            <option value="">Matière</option>
-                            {% for matiere in matieres %}
-                                <option
-                                    value="{{ matiere.nom }}"
-                                    data-class-name="{{ matiere.class_name }}"
-                                    data-filiere-name="{{ matiere.filiere_name }}"
-                                >
-                                    {{ matiere.nom }} ({{ matiere.class_name }} / {{ matiere.filiere_name }})
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <input type="number" name="count" min="1" max="200" value="10" required class="w-full p-2 border rounded">
-                        <button class="bg-red-700 text-white px-4 py-2 rounded">Générer</button>
-                    </form>
-
-                    <form method="GET" action="{{ url_for('export_tokens_csv') }}" class="space-y-2 mt-4 pt-4 border-t">
-                        <label class="text-sm font-semibold block">Exporter les tokens </label>
-                        <select name="campaign_id" class="w-full p-2 border rounded">
-                            <option value="">Toutes les campagnes</option>
-                            {% for campaign in campaigns %}
-                                <option value="{{ campaign.id }}">{{ campaign.name }}</option>
-                            {% endfor %}
-                        </select>
-                        <label class="inline-flex items-center gap-2 text-sm">
-                            <input type="checkbox" name="only_unused" value="1" checked>
-                            Exporter seulement les tokens non utilisés
-                        </label>
-                        <div class="flex gap-2">
-                            <button class="bg-red-700 text-white px-4 py-2 rounded" formaction="{{ url_for('export_tokens_csv') }}">Télécharger CSV</button>
-                            <button class="bg-red-700 text-white px-4 py-2 rounded" formaction="{{ url_for('export_tokens_pdf') }}">Télécharger PDF</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <div class="mt-6 grid md:grid-cols-2 gap-6">
-                <div>
-                    <h3 class="text-lg font-semibold mb-2">Campagnes</h3>
-                    <div class="space-y-2 max-h-64 overflow-y-auto">
-                        {% for campaign in campaigns %}
-                            <div class="border p-3 rounded flex justify-between items-center">
-                                <div>
-                                    <p class="font-semibold">{{ campaign.name }}</p>
-                                    <p class="text-sm text-gray-500">{{ campaign.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
-                                </div>
-                                {% if campaign.is_active %}
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-green-700 bg-green-100 px-2 py-1 rounded text-sm">Active</span>
-                                        <form method="POST" action="{{ url_for('deactivate_campaign', campaign_id=campaign.id) }}">
-                                            <button class="bg-gray-700 text-white px-3 py-1 rounded text-sm">Fermer</button>
-                                        </form>
-                                        <form method="POST" action="{{ url_for('delete_campaign', campaign_id=campaign.id) }}" onsubmit="return confirm('Supprimer cette campagne ? Les tokens restent disponibles mais détachés de la campagne.');">
-                                            <button class="bg-red-700 text-white px-3 py-1 rounded text-sm">Supprimer</button>
-                                        </form>
-                                    </div>
-                                {% else %}
-                                    <div class="flex items-center gap-2">
-                                        <form method="POST" action="{{ url_for('activate_campaign', campaign_id=campaign.id) }}">
-                                            <button class="bg-red-500 text-white px-3 py-1 rounded text-sm">Activer</button>
-                                        </form>
-                                        <form method="POST" action="{{ url_for('delete_campaign', campaign_id=campaign.id) }}" onsubmit="return confirm('Supprimer cette campagne ? Les tokens restent disponibles mais détachés de la campagne.');">
-                                            <button class="bg-red-700 text-white px-3 py-1 rounded text-sm">Supprimer</button>
-                                        </form>
-                                    </div>
-                                {% endif %}
-                            </div>
-                        {% else %}
-                            <p class="text-gray-500">Aucune campagne créée.</p>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                <div>
-                    <h3 class="text-lg font-semibold mb-2">Derniers tokens générés</h3>
-                    <div class="space-y-2 max-h-64 overflow-y-auto">
-                        {% for token in recent_tokens %}
-                            <div class="border p-3 rounded">
-                                <p class="font-mono text-sm">{{ token.token }}</p>
-                                <p class="text-xs text-gray-600">{{ token.filiere_name }} • {{ token.class_name }} • {{ token.subject_name }}</p>
-                                <p class="text-xs {{ 'text-red-600' if token.is_used else 'text-slate-700' }}">{{ 'Utilisé' if token.is_used else 'Disponible' }}</p>
-                            </div>
-                        {% else %}
-                            <p class="text-gray-500">Aucun token généré.</p>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-        <div class="bg-white rounded-xl shadow p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-2xl font-bold text-red-700">Suppression des sondages effectués</h2>
-                <form method="POST" action="{{ url_for('reset_survey_responses') }}" onsubmit="return confirm('Supprimer toutes les réponses ? Cette action est irréversible.');">
-                    <button class="bg-red-800 text-white px-4 py-2 rounded hover:bg-red-900">Supprimer tous les sondages</button>
-                </form>
-            </div>
-            <p class="text-sm text-gray-600 mb-3">Vous pouvez supprimer un sondage individuellement ou tout réinitialiser.</p>
-            <div class="space-y-2 max-h-72 overflow-y-auto">
-                {% for response in recent_survey_responses %}
-                    <div class="border rounded p-3 flex items-center justify-between gap-3">
-                        <div>
-                            <p class="font-semibold">#{{ response.id }} • {{ response.class_name }} • {{ response.subject_name }}</p>
-                            <p class="text-xs text-gray-500">{{ response.filiere_name }} • Satisfaction: {{ response.overall_satisfaction }}/10</p>
-                        </div>
-                        <form method="POST" action="{{ url_for('delete_survey_response', response_id=response.id) }}" onsubmit="return confirm('Supprimer ce sondage ?');">
-                            <button class="bg-red-600 text-white px-3 py-1 rounded text-sm">Supprimer</button>
-                        </form>
-                    </div>
-                {% else %}
-                    <p class="text-gray-500">Aucun sondage enregistré pour le moment.</p>
-                {% endfor %}
-            </div>
-        </div>
-
-
-        <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="text-2xl font-bold mb-4 text-red-700">Gestion des Questionnaires</h2>
-            <div class="grid md:grid-cols-2 gap-6">
-                <form method="POST" action="{{ url_for('add_questionnaire') }}" class="space-y-3 border rounded p-4">
-                    <label class="font-semibold">Ajouter un questionnaire</label>
-                    <input type="text" name="questionnaire_title" placeholder="Titre du questionnaire" required class="w-full p-2 border rounded">
-                    <textarea name="questionnaire_description" rows="3" placeholder="Description (optionnelle)" class="w-full p-2 border rounded"></textarea>
-                    <label class="inline-flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="questionnaire_active" value="1" checked>
-                        Actif
-                    </label>
-                    <button class="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800">Ajouter</button>
-                </form>
-
-                <div class="border rounded p-4">
-                    <label class="font-semibold block mb-2">Questionnaires existants</label>
-                    <div class="space-y-2 max-h-64 overflow-y-auto">
-                        {% for questionnaire in questionnaires %}
-                            <div class="border rounded p-3 flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="font-semibold">{{ questionnaire.title }}</p>
-                                    {% if questionnaire.description %}
-                                        <p class="text-sm text-gray-600">{{ questionnaire.description }}</p>
-                                    {% endif %}
-                                    <p class="text-xs text-gray-500 mt-1">{{ questionnaire.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    {% if questionnaire.is_active %}
-                                        <span class="text-green-700 bg-green-100 px-2 py-1 rounded text-xs">Actif</span>
-                                    {% else %}
-                                        <span class="text-gray-700 bg-gray-100 px-2 py-1 rounded text-xs">Inactif</span>
-                                    {% endif %}
-                                    <a href="{{ url_for('edit_questionnaire', questionnaire_id=questionnaire.id) }}" class="bg-blue-600 text-white px-2 py-1 rounded text-xs">Modifier</a>
-                                    <form method="POST" action="{{ url_for('delete_questionnaire') }}" onsubmit="return confirm('Supprimer ce questionnaire ?');">
-                                        <input type="hidden" name="questionnaire_id" value="{{ questionnaire.id }}">
-                                        <button class="bg-red-600 text-white px-2 py-1 rounded text-xs">Supprimer</button>
-                                    </form>
-                                </div>
-                            </div>
-                        {% else %}
-                            <p class="text-gray-500">Aucun questionnaire enregistré.</p>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-
-        <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="text-2xl font-bold mb-4 text-red-700">Questions par classe</h2>
-            <div class="grid md:grid-cols-2 gap-6">
-                <form method="POST" action="{{ url_for('add_class_question') }}" class="space-y-3 border rounded p-4">
-                    <label class="font-semibold">Ajouter une question spécifique</label>
-                    <select name="class_name" id="question_class_name" required class="w-full p-2 border rounded">
-                        <option value="">Classe</option>
-                        {% for classe in classes %}<option value="{{ classe.nom }}">{{ classe.nom }}</option>{% endfor %}
-                    </select>
-                    <select name="filiere_name" id="question_filiere_name" class="w-full p-2 border rounded">
-                        <option value="">Filière (obligatoire pour L2/L3)</option>
-                        {% for filiere in filieres %}
-                            {% if filiere != 'L1 (sans filière)' %}
-                                <option value="{{ filiere }}">{{ filiere }}</option>
-                            {% endif %}
-                        {% endfor %}
-                    </select>
-                    <select name="volet_name" required class="w-full p-2 border rounded">
-                        <option value="">Volet d'évaluation</option>
-                        {% for volet in volets %}
-                            <option value="{{ volet }}">{{ volet_labels[volet] }}</option>
-                        {% endfor %}
-                    </select>
-                    <textarea name="question_text" rows="3" placeholder="Texte de la question" required class="w-full p-2 border rounded"></textarea>
-                    <select name="response_type" required class="w-full p-2 border rounded">
-                        <option value="scale">Note de 0 à 10</option>
-                        <option value="text">Réponse libre (zone de texte)</option>
-                    </select>
-                    <button class="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800">Ajouter</button>
-                </form>
-
-                <div class="border rounded p-4">
-                    <label class="font-semibold block mb-2">Questions enregistrées</label>
-                    <div class="space-y-2 max-h-64 overflow-y-auto">
-                        {% for question in class_questions %}
-                            <div class="border rounded p-3 flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="font-semibold">{{ question.class_name }} • {{ question.filiere_name }} • {{ volet_labels.get(question.volet_name, question.volet_name) }} • {{ '0-10' if question.response_type == 'scale' else 'Texte libre' }}</p>
-                                    <p class="text-sm text-gray-700">{{ question.question_text }}</p>
-                                </div>
-                                <form method="POST" action="{{ url_for('delete_class_question') }}" onsubmit="return confirm('Supprimer cette question ?');">
-                                    <input type="hidden" name="question_id" value="{{ question.id }}">
-                                    <button class="bg-red-600 text-white px-2 py-1 rounded text-xs">Supprimer</button>
-                                </form>
-                            </div>
-                        {% else %}
-                            <p class="text-gray-500">Aucune question de classe enregistrée.</p>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-        <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="text-2xl font-bold mb-4 text-red-700">Dashboard décisionnel</h2>
-            <p class="text-gray-600 mb-4">Consultez les indicateurs clés et exportez les données filtrées.</p>
-            <a href="{{ url_for('dashboard') }}" class="bg-red-700 text-white px-6 py-2 rounded-lg hover:bg-red-800">Ouvrir le dashboard</a>
-        </div>
-
-        <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="text-2xl font-bold mb-4 text-red-700">Générer un Rapport</h2>
-            <form action="{{ url_for('generate_report') }}" method="post" class="space-y-4">
-                <select name="classe" id="report_class_name" required class="w-full p-2 border rounded">
-                    <option value="">Classe</option>
-                    {% for classe in classes %}<option value="{{ classe.nom }}">{{ classe.nom }}</option>{% endfor %}
-                </select>
-                <select name="filiere" id="report_filiere_name" required class="w-full p-2 border rounded">
-                    <option value="">Filière</option>
-                    {% for filiere in filieres %}<option value="{{ filiere }}">{{ filiere }}</option>{% endfor %}
-                </select>
-                <select name="matiere" id="report_subject_name" required class="w-full p-2 border rounded">
-                    <option value="">Matière</option>
-                    {% for matiere in matieres %}
-                        <option
-                            value="{{ matiere.nom }}"
-                            data-class-name="{{ matiere.class_name }}"
-                            data-filiere-name="{{ matiere.filiere_name }}"
-                        >
-                            {{ matiere.nom }} ({{ matiere.class_name }} / {{ matiere.filiere_name }})
-                        </option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-700">Générer le Rapport</button>
-            </form>
-        </div>
-
-
-        <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="text-2xl font-bold mb-4 text-red-700">Gestion des Enseignants</h2>
-            <div class="grid md:grid-cols-2 gap-6">
-                <form method="POST" action="{{ url_for('add_teacher') }}" class="space-y-2 border rounded p-4">
-                    <label class="font-semibold">Ajouter un enseignant</label>
-                    <input type="text" name="teacher_full_name" placeholder="Nom complet" class="w-full p-2 border rounded">
-                    <input type="text" name="teacher_username" placeholder="Nom d'utilisateur" required class="w-full p-2 border rounded">
-                    <input type="password" name="teacher_password" placeholder="Mot de passe" required class="w-full p-2 border rounded">
-                    <select name="teacher_subject_name" class="w-full p-2 border rounded">
-                        <option value="ALL">Toutes les matières (rôle global)</option>
-                        {% for matiere in matieres %}
-                            <option value="{{ matiere.nom }}">{{ matiere.nom }}</option>
-                        {% endfor %}
-                    </select>
-                    <button class="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800">Ajouter</button>
-                </form>
-
-                <div class="border rounded p-4">
-                    <label class="font-semibold block mb-2">Enseignants inscrits</label>
-                    <div class="space-y-2 max-h-64 overflow-y-auto">
-                        {% for teacher in teachers %}
-                            <div class="flex items-center justify-between border rounded p-2">
-                                <div>
-                                    <p class="font-semibold">{{ teacher.full_name or teacher.username }}</p>
-                                    <p class="text-xs text-gray-500">@{{ teacher.username }}</p>
-                                    <p class="text-xs text-gray-500">Matière: {{ teacher.assigned_subject_name or 'Toutes' }}</p>
-                                </div>
-                                <form method="POST" action="{{ url_for('toggle_teacher_status') }}">
-                                    <input type="hidden" name="teacher_id" value="{{ teacher.id }}">
-                                    {% if teacher.is_active %}
-                                        <button class="bg-gray-700 text-white px-3 py-1 rounded text-sm">Désactiver</button>
-                                    {% else %}
-                                        <button class="bg-red-700 text-white px-3 py-1 rounded text-sm">Activer</button>
-                                    {% endif %}
-                                </form>
-                            </div>
-                        {% else %}
-                            <p class="text-gray-500">Aucun enseignant enregistré.</p>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-xl shadow p-6">
-            <h2 class="text-2xl font-bold mb-4 text-slate-700">Gestion des Matières</h2>
-            <div class="grid md:grid-cols-2 gap-6">
-                <form method="POST" action="{{ url_for('add_matiere') }}" class="space-y-2">
-                    <label class="font-semibold">Ajouter une matière</label>
-                    <select name="class_name" id="subject_class_name" required class="w-full p-2 border rounded">
-                        <option value="">Classe</option>
-                        {% for classe in classes %}<option value="{{ classe.nom }}">{{ classe.nom }}</option>{% endfor %}
-                    </select>
-                    <select name="filiere_name" id="subject_filiere_name" class="w-full p-2 border rounded">
-                        <option value="">Filière (obligatoire pour L2/L3)</option>
-                        {% for filiere in filieres %}
-                            {% if filiere != 'L1 (sans filière)' %}
-                                <option value="{{ filiere }}">{{ filiere }}</option>
-                            {% endif %}
-                        {% endfor %}
-                    </select>
-                    <input type="text" name="matiere_name" required class="w-full p-2 border rounded">
-                    <button class="bg-green-600 text-white px-4 py-2 rounded">Ajouter</button>
-                </form>
-                <form method="POST" action="{{ url_for('delete_matiere') }}" class="space-y-2">
-                    <label class="font-semibold">Supprimer une matière</label>
-                    <select name="matiere_id" required class="w-full p-2 border rounded">
-                        {% for matiere in matieres %}
-                            <option value="{{ matiere.id }}">
-                                {{ matiere.nom }} — {{ matiere.class_name }} / {{ matiere.filiere_name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    <button class="bg-red-600 text-white px-4 py-2 rounded">Supprimer</button>
-                </form>
             </div>
         </div>
     </div>
+
+    <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+    <div class="main-content">
+
+        <!-- Top Header -->
+        <div class="top-header">
+            <div>
+                <div class="top-header-title">Administration</div>
+                <div class="top-header-breadcrumb">Gérez vos campagnes, questions et enseignants</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <a href="{{ url_for('home') }}" class="btn btn-outline btn-sm">🏠 Accueil</a>
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        <div class="page-content">
+
+            <!-- ═══════════ STATS GRID ═══════════ -->
+            <div class="stats-grid">
+                <div class="stat-card blue">
+                    <div class="stat-card-icon blue">📁</div>
+                    <div>
+                        <div class="stat-card-value">{{ campaigns|length }}</div>
+                        <div class="stat-card-label">Campagnes</div>
+                    </div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-card-icon green">🎟️</div>
+                    <div>
+                        <div class="stat-card-value">{{ recent_tokens|length }}</div>
+                        <div class="stat-card-label">Tokens récents</div>
+                    </div>
+                </div>
+                <div class="stat-card purple">
+                    <div class="stat-card-icon purple">📝</div>
+                    <div>
+                        <div class="stat-card-value">{{ recent_survey_responses|length }}</div>
+                        <div class="stat-card-label">Réponses au sondage</div>
+                    </div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-card-icon orange">👨‍🏫</div>
+                    <div>
+                        <div class="stat-card-value">{{ teachers|length }}</div>
+                        <div class="stat-card-label">Enseignants</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════ RECENT SURVEY RESPONSES ═══════════ -->
+            <div class="card">
+                <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h2 style="margin:0;font-size:1.1rem;">🗂️ Sondages effectués récemment</h2>
+                        <p style="margin:4px 0 0;font-size:.85rem;color:var(--text-secondary);">Vous pouvez supprimer un sondage individuellement ou tout réinitialiser.</p>
+                    </div>
+                    <form method="POST" action="{{ url_for('reset_survey_responses') }}" onsubmit="return confirm('Supprimer toutes les réponses ? Cette action est irréversible.');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <button class="btn btn-danger btn-sm">🗑️ Supprimer tout</button>
+                    </form>
+                </div>
+                <div class="card-body" style="max-height:320px;overflow-y:auto;">
+                    {% for response in recent_survey_responses %}
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-light);">
+                        <div>
+                            <strong>#{{ response.id }}</strong> &bull; {{ response.class_name }} &bull; {{ response.subject_name }}
+                            <div style="font-size:.8rem;color:var(--text-secondary);">{{ response.filiere_name }} &bull; Satisfaction: {{ response.overall_satisfaction }}/10</div>
+                        </div>
+                        <form method="POST" action="{{ url_for('delete_survey_response', response_id=response.id) }}" onsubmit="return confirm('Supprimer ce sondage ?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <button class="btn btn-danger btn-sm">Supprimer</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <div class="empty-state-title">Aucun sondage</div>
+                        <div class="empty-state-text">Aucun sondage enregistré pour le moment.</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- ═══════════ TABS NAVIGATION ═══════════ -->
+            <div class="tabs" id="admin-tabs">
+                <button class="tab active" data-tab="tab-campagnes" onclick="switchTab(this)">📁 Campagnes</button>
+                <button class="tab" data-tab="tab-questionnaires" onclick="switchTab(this)">📄 Questionnaires</button>
+                <button class="tab" data-tab="tab-questions" onclick="switchTab(this)">❓ Questions</button>
+                <button class="tab" data-tab="tab-rapport" onclick="switchTab(this)">📊 Rapport</button>
+                <button class="tab" data-tab="tab-enseignants" onclick="switchTab(this)">👨‍🏫 Enseignants</button>
+                <button class="tab" data-tab="tab-matieres" onclick="switchTab(this)">📚 Matières</button>
+            </div>
+
+            <!-- ═══════════════════════════════════════════ -->
+            <!--              TAB: CAMPAGNES                -->
+            <!-- ═══════════════════════════════════════════ -->
+            <div class="tab-panel" id="tab-campagnes">
+
+                <!-- Row: Create Campaign + Generate Tokens -->
+                <div class="form-row form-row-2">
+
+                    <!-- Create Campaign -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">➕ Créer une campagne</h3></div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('create_campaign') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="form-group">
+                                    <label class="form-label">Nom de la campagne</label>
+                                    <input type="text" name="campaign_name" placeholder="Ex: Campagne S1 2026" required class="form-input">
+                                </div>
+                                <button class="btn btn-primary" style="width:100%;">Créer la campagne</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Generate Tokens -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">🎟️ Générer des tokens</h3></div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('generate_tokens') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="form-group">
+                                    <label class="form-label">Campagne</label>
+                                    <select name="campaign_id" required class="form-select">
+                                        <option value="">Campagne</option>
+                                        {% for campaign in campaigns %}
+                                            <option value="{{ campaign.id }}">{{ campaign.name }} {% if campaign.is_active %}- ACTIVE{% endif %}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Classe</label>
+                                    <select name="classe_name" id="token_class_name" required class="form-select">
+                                        <option value="">Classe</option>
+                                        {% for classe in classes %}<option value="{{ classe.nom }}">{{ classe.nom }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Filière</label>
+                                    <select name="filiere" id="token_filiere" required class="form-select">
+                                        <option value="">Filière</option>
+                                        {% for filiere in filieres %}<option value="{{ filiere }}">{{ filiere }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Matière</label>
+                                    <select name="subject_name" id="token_subject_name" required class="form-select">
+                                        <option value="">Matière</option>
+                                        {% for matiere in matieres %}
+                                            <option
+                                                value="{{ matiere.nom }}"
+                                                data-class-name="{{ matiere.class_name }}"
+                                                data-filiere-name="{{ matiere.filiere_name }}"
+                                            >
+                                                {{ matiere.nom }} ({{ matiere.class_name }} / {{ matiere.filiere_name }})
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Nombre de tokens</label>
+                                    <input type="number" name="count" min="1" max="200" value="10" required class="form-input">
+                                </div>
+                                <button class="btn btn-primary" style="width:100%;">Générer les tokens</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Tokens -->
+                <div class="card">
+                    <div class="card-header"><h3 style="margin:0;font-size:1rem;">📤 Exporter les tokens</h3></div>
+                    <div class="card-body">
+                        <form method="GET" action="{{ url_for('export_tokens_csv') }}">
+                            <div class="form-row form-row-2">
+                                <div class="form-group">
+                                    <label class="form-label">Campagne</label>
+                                    <select name="campaign_id" class="form-select">
+                                        <option value="">Toutes les campagnes</option>
+                                        {% for campaign in campaigns %}
+                                            <option value="{{ campaign.id }}">{{ campaign.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:28px;">
+                                    <label style="display:flex;align-items:center;gap:6px;font-size:.9rem;cursor:pointer;">
+                                        <input type="checkbox" name="only_unused" value="1" checked>
+                                        Seulement les tokens non utilisés
+                                    </label>
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <button class="btn btn-primary" formaction="{{ url_for('export_tokens_csv') }}">📄 Télécharger CSV</button>
+                                <button class="btn btn-warning" formaction="{{ url_for('export_tokens_pdf') }}">📕 Télécharger PDF</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Campaigns List + Recent Tokens -->
+                <div class="form-row form-row-2">
+
+                    <!-- Campaigns List -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">📋 Campagnes existantes</h3></div>
+                        <div class="card-body" style="max-height:350px;overflow-y:auto;">
+                            {% for campaign in campaigns %}
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-light);">
+                                <div>
+                                    <strong>{{ campaign.name }}</strong>
+                                    <div style="font-size:.8rem;color:var(--text-secondary);">{{ campaign.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                    {% if campaign.is_active %}
+                                        <span class="badge badge-success">Active</span>
+                                        <form method="POST" action="{{ url_for('deactivate_campaign', campaign_id=campaign.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                            <button class="btn btn-outline btn-sm">Fermer</button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('delete_campaign', campaign_id=campaign.id) }}" onsubmit="return confirm('Supprimer cette campagne ? Les tokens restent disponibles mais détachés de la campagne.');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                            <button class="btn btn-danger btn-sm">Supprimer</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="badge" style="background:var(--bg-secondary);color:var(--text-secondary);">Inactive</span>
+                                        <form method="POST" action="{{ url_for('activate_campaign', campaign_id=campaign.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                            <button class="btn btn-success btn-sm">Activer</button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('delete_campaign', campaign_id=campaign.id) }}" onsubmit="return confirm('Supprimer cette campagne ? Les tokens restent disponibles mais détachés de la campagne.');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                            <button class="btn btn-danger btn-sm">Supprimer</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📁</div>
+                                <div class="empty-state-title">Aucune campagne</div>
+                                <div class="empty-state-text">Aucune campagne créée.</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Recent Tokens -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">🎫 Derniers tokens générés</h3></div>
+                        <div class="card-body" style="max-height:350px;overflow-y:auto;">
+                            {% for token in recent_tokens %}
+                            <div style="padding:8px 0;border-bottom:1px solid var(--border-light);">
+                                <code style="font-size:.85rem;background:var(--bg-secondary);padding:2px 8px;border-radius:4px;">{{ token.token }}</code>
+                                <div style="font-size:.8rem;color:var(--text-secondary);margin-top:4px;">{{ token.filiere_name }} &bull; {{ token.class_name }} &bull; {{ token.subject_name }}</div>
+                                {% if token.is_used %}
+                                    <span class="badge badge-danger" style="margin-top:4px;">Utilisé</span>
+                                {% else %}
+                                    <span class="badge badge-success" style="margin-top:4px;">Disponible</span>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <div class="empty-state">
+                                <div class="empty-state-icon">🎫</div>
+                                <div class="empty-state-title">Aucun token</div>
+                                <div class="empty-state-text">Aucun token généré.</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /tab-campagnes -->
+
+            <!-- ═══════════════════════════════════════════ -->
+            <!--            TAB: QUESTIONNAIRES             -->
+            <!-- ═══════════════════════════════════════════ -->
+            <div class="tab-panel" id="tab-questionnaires" style="display:none;">
+
+                <div class="form-row form-row-2">
+
+                    <!-- Add Questionnaire -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">➕ Ajouter un questionnaire</h3></div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('add_questionnaire') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="form-group">
+                                    <label class="form-label">Titre du questionnaire</label>
+                                    <input type="text" name="questionnaire_title" placeholder="Titre du questionnaire" required class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Description (optionnelle)</label>
+                                    <textarea name="questionnaire_description" rows="3" placeholder="Description (optionnelle)" class="form-textarea"></textarea>
+                                </div>
+                                <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+                                    <label style="display:flex;align-items:center;gap:6px;font-size:.9rem;cursor:pointer;">
+                                        <input type="checkbox" name="questionnaire_active" value="1" checked>
+                                        Actif
+                                    </label>
+                                </div>
+                                <button class="btn btn-primary" style="width:100%;">Ajouter le questionnaire</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Questionnaires List -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">📄 Questionnaires existants</h3></div>
+                        <div class="card-body" style="max-height:400px;overflow-y:auto;">
+                            {% for questionnaire in questionnaires %}
+                            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-light);">
+                                <div>
+                                    <strong>{{ questionnaire.title }}</strong>
+                                    {% if questionnaire.description %}
+                                        <div style="font-size:.85rem;color:var(--text-secondary);">{{ questionnaire.description }}</div>
+                                    {% endif %}
+                                    <div style="font-size:.8rem;color:var(--text-secondary);margin-top:2px;">{{ questionnaire.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+                                    {% if questionnaire.is_active %}
+                                        <span class="badge badge-success">Actif</span>
+                                    {% else %}
+                                        <span class="badge" style="background:var(--bg-secondary);color:var(--text-secondary);">Inactif</span>
+                                    {% endif %}
+                                    <a href="{{ url_for('edit_questionnaire', questionnaire_id=questionnaire.id) }}" class="btn btn-primary btn-sm">Modifier</a>
+                                    <form method="POST" action="{{ url_for('delete_questionnaire') }}" onsubmit="return confirm('Supprimer ce questionnaire ?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                        <input type="hidden" name="questionnaire_id" value="{{ questionnaire.id }}">
+                                        <button class="btn btn-danger btn-sm">Supprimer</button>
+                                    </form>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📄</div>
+                                <div class="empty-state-title">Aucun questionnaire</div>
+                                <div class="empty-state-text">Aucun questionnaire enregistré.</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /tab-questionnaires -->
+
+            <!-- ═══════════════════════════════════════════ -->
+            <!--              TAB: QUESTIONS                -->
+            <!-- ═══════════════════════════════════════════ -->
+            <div class="tab-panel" id="tab-questions" style="display:none;">
+
+                <div class="form-row form-row-2">
+
+                    <!-- Add Class Question -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">➕ Ajouter une question spécifique</h3></div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('add_class_question') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="form-group">
+                                    <label class="form-label">Classe</label>
+                                    <select name="class_name" id="question_class_name" required class="form-select">
+                                        <option value="">Classe</option>
+                                        {% for classe in classes %}<option value="{{ classe.nom }}">{{ classe.nom }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Filière (obligatoire pour L2/L3)</label>
+                                    <select name="filiere_name" id="question_filiere_name" class="form-select">
+                                        <option value="">Filière (obligatoire pour L2/L3)</option>
+                                        {% for filiere in filieres %}
+                                            {% if filiere != 'L1 (sans filière)' %}
+                                                <option value="{{ filiere }}">{{ filiere }}</option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Volet d'évaluation</label>
+                                    <select name="volet_name" required class="form-select">
+                                        <option value="">Volet d'évaluation</option>
+                                        {% for volet in volets %}
+                                            <option value="{{ volet }}">{{ volet_labels[volet] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Texte de la question</label>
+                                    <textarea name="question_text" rows="3" placeholder="Texte de la question" required class="form-textarea"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Type de réponse</label>
+                                    <select name="response_type" required class="form-select">
+                                        <option value="scale">Note de 0 à 10</option>
+                                        <option value="text">Réponse libre (zone de texte)</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary" style="width:100%;">Ajouter la question</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Questions List -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">📝 Questions enregistrées</h3></div>
+                        <div class="card-body" style="max-height:500px;overflow-y:auto;">
+                            {% for question in class_questions %}
+                            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-light);">
+                                <div>
+                                    <strong>{{ question.class_name }} &bull; {{ question.filiere_name }} &bull; {{ volet_labels.get(question.volet_name, question.volet_name) }} &bull; {{ '0-10' if question.response_type == 'scale' else 'Texte libre' }}</strong>
+                                    <div style="font-size:.85rem;color:var(--text-secondary);margin-top:2px;">{{ question.question_text }}</div>
+                                </div>
+                                <form method="POST" action="{{ url_for('delete_class_question') }}" onsubmit="return confirm('Supprimer cette question ?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    <input type="hidden" name="question_id" value="{{ question.id }}">
+                                    <button class="btn btn-danger btn-sm">Supprimer</button>
+                                </form>
+                            </div>
+                            {% else %}
+                            <div class="empty-state">
+                                <div class="empty-state-icon">❓</div>
+                                <div class="empty-state-title">Aucune question</div>
+                                <div class="empty-state-text">Aucune question de classe enregistrée.</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /tab-questions -->
+
+            <!-- ═══════════════════════════════════════════ -->
+            <!--              TAB: RAPPORT                  -->
+            <!-- ═══════════════════════════════════════════ -->
+            <div class="tab-panel" id="tab-rapport" style="display:none;">
+
+                <div class="form-row form-row-2">
+
+                    <!-- Generate Report -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">📊 Générer un rapport</h3></div>
+                        <div class="card-body">
+                            <form action="{{ url_for('generate_report') }}" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="form-group">
+                                    <label class="form-label">Classe</label>
+                                    <select name="classe" id="report_class_name" required class="form-select">
+                                        <option value="">Classe</option>
+                                        {% for classe in classes %}<option value="{{ classe.nom }}">{{ classe.nom }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Filière</label>
+                                    <select name="filiere" id="report_filiere_name" required class="form-select">
+                                        <option value="">Filière</option>
+                                        {% for filiere in filieres %}<option value="{{ filiere }}">{{ filiere }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Matière</label>
+                                    <select name="matiere" id="report_subject_name" required class="form-select">
+                                        <option value="">Matière</option>
+                                        {% for matiere in matieres %}
+                                            <option
+                                                value="{{ matiere.nom }}"
+                                                data-class-name="{{ matiere.class_name }}"
+                                                data-filiere-name="{{ matiere.filiere_name }}"
+                                            >
+                                                {{ matiere.nom }} ({{ matiere.class_name }} / {{ matiere.filiere_name }})
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="width:100%;">Générer le rapport</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Link -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">📈 Dashboard décisionnel</h3></div>
+                        <div class="card-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px;">
+                            <div style="font-size:3rem;margin-bottom:12px;">📈</div>
+                            <p style="color:var(--text-secondary);margin-bottom:20px;">Consultez les indicateurs clés et exportez les données filtrées.</p>
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">Ouvrir le dashboard</a>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /tab-rapport -->
+
+            <!-- ═══════════════════════════════════════════ -->
+            <!--            TAB: ENSEIGNANTS                -->
+            <!-- ═══════════════════════════════════════════ -->
+            <div class="tab-panel" id="tab-enseignants" style="display:none;">
+
+                <div class="form-row form-row-2">
+
+                    <!-- Add Teacher -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">➕ Ajouter un enseignant</h3></div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('add_teacher') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="form-group">
+                                    <label class="form-label">Nom complet</label>
+                                    <input type="text" name="teacher_full_name" placeholder="Nom complet" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Nom d'utilisateur</label>
+                                    <input type="text" name="teacher_username" placeholder="Nom d'utilisateur" required class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Mot de passe</label>
+                                    <input type="password" name="teacher_password" placeholder="Mot de passe" required class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Matière assignée</label>
+                                    <select name="teacher_subject_name" class="form-select">
+                                        <option value="ALL">Toutes les matières (rôle global)</option>
+                                        {% for matiere in matieres %}
+                                            <option value="{{ matiere.nom }}">{{ matiere.nom }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary" style="width:100%;">Ajouter l'enseignant</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Teachers List -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">👨‍🏫 Enseignants inscrits</h3></div>
+                        <div class="card-body" style="max-height:500px;overflow-y:auto;">
+                            {% for teacher in teachers %}
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-light);">
+                                <div>
+                                    <strong>{{ teacher.full_name or teacher.username }}</strong>
+                                    <div style="font-size:.8rem;color:var(--text-secondary);">@{{ teacher.username }}</div>
+                                    <div style="font-size:.8rem;color:var(--text-secondary);">Matière: {{ teacher.assigned_subject_name or 'Toutes' }}</div>
+                                </div>
+                                <form method="POST" action="{{ url_for('toggle_teacher_status') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    <input type="hidden" name="teacher_id" value="{{ teacher.id }}">
+                                    {% if teacher.is_active %}
+                                        <button class="btn btn-outline btn-sm">Désactiver</button>
+                                    {% else %}
+                                        <button class="btn btn-success btn-sm">Activer</button>
+                                    {% endif %}
+                                </form>
+                            </div>
+                            {% else %}
+                            <div class="empty-state">
+                                <div class="empty-state-icon">👨‍🏫</div>
+                                <div class="empty-state-title">Aucun enseignant</div>
+                                <div class="empty-state-text">Aucun enseignant enregistré.</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /tab-enseignants -->
+
+            <!-- ═══════════════════════════════════════════ -->
+            <!--             TAB: MATIÈRES                  -->
+            <!-- ═══════════════════════════════════════════ -->
+            <div class="tab-panel" id="tab-matieres" style="display:none;">
+
+                <div class="form-row form-row-2">
+
+                    <!-- Add Matière -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">➕ Ajouter une matière</h3></div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('add_matiere') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="form-group">
+                                    <label class="form-label">Classe</label>
+                                    <select name="class_name" id="subject_class_name" required class="form-select">
+                                        <option value="">Classe</option>
+                                        {% for classe in classes %}<option value="{{ classe.nom }}">{{ classe.nom }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Filière (obligatoire pour L2/L3)</label>
+                                    <select name="filiere_name" id="subject_filiere_name" class="form-select">
+                                        <option value="">Filière (obligatoire pour L2/L3)</option>
+                                        {% for filiere in filieres %}
+                                            {% if filiere != 'L1 (sans filière)' %}
+                                                <option value="{{ filiere }}">{{ filiere }}</option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Nom de la matière</label>
+                                    <input type="text" name="matiere_name" required class="form-input">
+                                </div>
+                                <button class="btn btn-success" style="width:100%;">Ajouter la matière</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Delete Matière -->
+                    <div class="card">
+                        <div class="card-header"><h3 style="margin:0;font-size:1rem;">🗑️ Supprimer une matière</h3></div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('delete_matiere') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <div class="form-group">
+                                    <label class="form-label">Sélectionner la matière</label>
+                                    <select name="matiere_id" required class="form-select">
+                                        {% for matiere in matieres %}
+                                            <option value="{{ matiere.id }}">
+                                                {{ matiere.nom }} — {{ matiere.class_name }} / {{ matiere.filiere_name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button class="btn btn-danger" style="width:100%;">Supprimer la matière</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /tab-matieres -->
+
+        </div><!-- /page-content -->
+    </div><!-- /main-content -->
+</div><!-- /app-layout -->
+{% endblock %}
+
+{% block scripts %}
 <script>
+    /* ═══════════ TAB SWITCHING ═══════════ */
+    function switchTab(btn) {
+        // Deactivate all tabs
+        document.querySelectorAll('#admin-tabs .tab').forEach(t => t.classList.remove('active'));
+        // Hide all panels
+        document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+        // Activate clicked tab
+        btn.classList.add('active');
+        // Show target panel
+        const target = btn.getAttribute('data-tab');
+        document.getElementById(target).style.display = '';
+    }
+
+    /* ═══════════ FILIÈRE / CLASS DYNAMIC FILTERING ═══════════ */
     const questionClassSelect = document.getElementById('question_class_name');
     const questionFiliereSelect = document.getElementById('question_filiere_name');
     const subjectClassSelect = document.getElementById('subject_class_name');
@@ -529,5 +818,4 @@
         updateReportForm();
     }
 </script>
-</body>
-</html>
+{% endblock %}

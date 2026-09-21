@@ -1,64 +1,46 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UTT-LOKO ITER - Évaluation des Enseignements</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
-    
-</head>
-<body class="bg-gray-100">
-    <!-- Barre de navigation -->
-    <nav class="bg-red-700 p-4 text-white">
-        <div class="container mx-auto flex flex-col md:flex-row md:justify-between md:items-center gap-3">
-            <h1 class="text-lg sm:text-2xl font-bold">UTT-LOKO • Département ITER</h1>
-            <div class="flex items-center gap-4 text-sm sm:text-base">
-                <a href="{{ url_for('login') }}" class="hover:text-red-200 transition-colors">Connexion</a>
-                <a href="{{ url_for('login') }}" class="hover:text-red-200 transition-colors">Admin</a>
-            </div>
+{% block title %}ITER Évaluation — Plateforme d'Évaluation des Enseignements{% endblock %}
+
+{% block layout %}
+<div class="public-layout">
+    <!-- Public Navbar -->
+    <nav class="public-navbar">
+        <div class="public-navbar-brand">
+            <span class="public-navbar-logo">🎓</span>
+            <span class="public-navbar-title">ITER Évaluation</span>
+        </div>
+        <div class="public-navbar-actions">
+            <a href="{{ url_for('select') }}" class="btn btn-outline btn-sm">Évaluer</a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Admin</a>
+            <a href="{{ url_for('teacher_login') }}" class="btn btn-outline btn-sm">Enseignant</a>
         </div>
     </nav>
 
-    <!-- Contenu principal -->
-    <div class="container mx-auto mt-16 px-4">
-        <div class="bg-white rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
-            <!-- En-tête -->
-            <div class="text-center mb-12">
-                <h1 class="text-4xl font-bold text-gray-800 mb-4">Plateforme d'Évaluation des Enseignements</h1>
-                <p class="text-gray-600 text-lg">Département ITER (I / IMT / EEA) - UTT-LOKO. Vos retours nous aident à améliorer les cours, l'organisation et les infrastructures pédagogiques.</p>
+    <!-- Hero Section -->
+    <section class="public-hero">
+        <h1 class="hero-title">Évaluez vos <span>enseignements</span></h1>
+        <p class="hero-subtitle">Plateforme d'évaluation anonyme des enseignements du département ITER — UTT-LOKO</p>
+
+        <div class="hero-cards">
+            <div class="hero-card">
+                <div class="hero-card-icon">🔒</div>
+                <div class="hero-card-title">Anonyme</div>
+                <div class="hero-card-text">Vos réponses sont entièrement anonymes et confidentielles</div>
             </div>
-
-            <!-- Grille d'actions -->
-            <div class="grid md:grid-cols-2 gap-6">
-                <!-- Carte Évaluation -->
-                <div class="bg-red-50 p-6 rounded-lg hover:shadow-md transition-shadow">
-                    <h2 class="text-xl font-semibold mb-4 text-red-700">Évaluation des Cours</h2>
-                    <p class="text-gray-600 mb-4">Partagez votre expérience et évaluez les cours suivis.</p>
-                    <a href="{{ url_for('select') }}" class="inline-block w-full bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-700 text-center transition-colors">
-                        Commencer l'Évaluation
-                    </a>
-                </div>
-
-                <!-- Carte Administration -->
-                <div class="bg-slate-100 p-6 rounded-lg hover:shadow-md transition-shadow">
-                    <h2 class="text-xl font-semibold mb-4 text-slate-700">Espace Administrateur</h2>
-                    <p class="text-gray-600 mb-4">Accédez au tableau de bord d'administration.</p>
-                    <a href="{{ url_for('login') }}" class="inline-block w-full bg-red-700 text-white py-2 px-4 rounded-md hover:bg-red-800 text-center font-semibold shadow">
-                        Accéder au Dashboard
-                    </a>
-                </div>
+            <div class="hero-card">
+                <div class="hero-card-icon">📊</div>
+                <div class="hero-card-title">4 Dimensions</div>
+                <div class="hero-card-text">Évaluez la pédagogie, le contenu, l'organisation et les infrastructures</div>
             </div>
-
-            <!-- Section supplémentaire -->
-            <div class="mt-12 text-center border-t pt-8">
-                <h3 class="text-lg font-semibold text-gray-700 mb-4">Vous êtes professeur ?</h3>
-                <p class="text-gray-600 mb-4">Accédez à vos statistiques et commentaires.</p>
-                <a href="{{ url_for('teacher_login') }}" class="bg-red-600 text-white py-2 px-6 rounded-lg hover:bg-red-700 transition-colors">
-                    Espace Enseignant
-                </a>
+            <div class="hero-card">
+                <div class="hero-card-icon">📈</div>
+                <div class="hero-card-title">Résultats en temps réel</div>
+                <div class="hero-card-text">Les enseignants consultent leurs résultats instantanément</div>
             </div>
         </div>
-    </div>
-</body>
-</html>
+
+        <a href="{{ url_for('select') }}" class="btn btn-primary btn-lg" style="margin-top: 2rem;">Commencer l'évaluation</a>
+    </section>
+</div>
+{% endblock %}

@@ -8,6 +8,13 @@ pipeline {
       }
     }
 
+    stage("Tests automatisés"){
+      steps{
+        powershell 'pip install -r requirements.txt'
+        powershell 'pytest tests/'
+      }
+    }
+
     stage("Construire les conteneurs a l'aide de Docker"){
       steps{
         powershell 'docker-compose build'

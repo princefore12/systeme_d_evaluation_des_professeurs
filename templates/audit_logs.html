@@ -1,42 +1,89 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Journal d'audit</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
-</head>
-<body class="bg-gray-100 min-h-screen p-6">
-    <div class="container mx-auto">
-        <div class="flex justify-between items-center mb-6">
-            <h1 class="text-3xl font-bold text-red-700">Journal d'audit</h1>
-            <a href="{{ url_for('admin') }}" class="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800">Retour admin</a>
-        </div>
+{% extends "base.html" %}
 
-        <div class="bg-white rounded-xl shadow overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-red-700 text-white">
-                    <tr>
-                        <th class="p-3 text-left">Date</th>
-                        <th class="p-3 text-left">Acteur</th>
-                        <th class="p-3 text-left">Action</th>
-                        <th class="p-3 text-left">Détails</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for log in logs %}
-                        <tr class="border-b">
-                            <td class="p-3">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-                            <td class="p-3">{{ log.actor }}</td>
-                            <td class="p-3 font-semibold">{{ log.action }}</td>
-                            <td class="p-3 text-gray-700">{{ log.details }}</td>
-                        </tr>
-                    {% else %}
-                        <tr><td class="p-4 text-gray-500" colspan="4">Aucun log disponible.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+{% block title %}Journal d'Audit{% endblock %}
+
+{% block layout %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">🎓</div>
+                <div class="sidebar-logo-text">ITER Évaluation<small>Département ITER</small></div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Navigation</div>
+            <a href="{{ url_for('admin') }}" class="sidebar-link"><span class="icon">📊</span><span>Tableau de bord</span></a>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-link"><span class="icon">📈</span><span>Décisions</span></a>
+            <a href="{{ url_for('show_table') }}" class="sidebar-link"><span class="icon">📋</span><span>Réponses</span></a>
+            <a href="{{ url_for('admin_audit') }}" class="sidebar-link active"><span class="icon">🔍</span><span>Journal d'audit</span></a>
+            <div class="sidebar-section-title">Compte</div>
+            <a href="{{ url_for('change_credentials') }}" class="sidebar-link"><span class="icon">🔑</span><span>Identifiants</span></a>
+            <a href="{{ url_for('logout') }}" class="sidebar-link"><span class="icon">🚪</span><span>Déconnexion</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">{{ session.get('username', 'A')[0]|upper }}</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">{{ session.get('username', 'Admin') }}</div>
+                    <div class="sidebar-user-role">Administrateur</div>
+                </div>
+            </div>
         </div>
     </div>
-</body>
-</html>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="top-header">
+            <h1>Journal d'Audit</h1>
+            <p>Historique des actions et événements du système</p>
+        </div>
+
+        <div class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>🔍 Événements récents</h3>
+                    <span class="badge badge-primary">{{ logs|length }} entrée{{ 's' if logs|length != 1 }}</span>
+                </div>
+                <div class="card-body" style="padding: 0;">
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Acteur</th>
+                                    <th>Action</th>
+                                    <th>Détails</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs %}
+                                    <tr>
+                                        <td>
+                                            <span class="badge badge-warning" style="font-family: monospace;">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                                        </td>
+                                        <td><strong>{{ log.actor }}</strong></td>
+                                        <td><span class="badge badge-success">{{ log.action }}</span></td>
+                                        <td>{{ log.details }}</td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="4">
+                                            <div class="empty-state">
+                                                <div class="empty-state-icon">📭</div>
+                                                <div class="empty-state-title">Aucun log disponible</div>
+                                                <div class="empty-state-text">Le journal d'audit est vide pour le moment.</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,157 +1,221 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Questionnaire par volets</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <style>
-        body { font-family: 'Poppins', sans-serif; background-color:#f4f7fc; display:flex; justify-content:center; min-height:100vh; padding:20px; }
-        .container { background:white; padding:20px; max-width:700px; width:100%; box-shadow:0 4px 10px rgba(0,0,0,0.1); border-radius:10px; }
-        h1 { text-align:center; font-size:1.8rem; margin-bottom:15px; }
-        .form-group { margin-bottom:15px; }
-        .choice-list { display:flex; flex-wrap:wrap; gap:8px; padding:0; }
-        .choice-list li { list-style:none; }
-        .choice-button { background:#fee2e2; border:none; padding:8px 12px; border-radius:5px; cursor:pointer; }
-        .choice-button.selected { background:#b91c1c; color:white; font-weight:700; }
-        .textarea { width:100%; padding:10px; border-radius:5px; border:1px solid #ccc; background:#f8f9fc; resize:vertical; }
-        .submit-button { width:100%; background:#b91c1c; color:white; padding:12px; font-size:1.1rem; border:none; border-radius:5px; cursor:pointer; }
-        .step-nav { display:flex; gap:8px; margin:15px 0; flex-wrap:wrap; }
-        .step-pill { padding:6px 10px; border-radius:20px; background:#fee2e2; color:#991b1b; font-size:0.85rem; }
-        .step-pill.active { background:#b91c1c; color:#fff; }
-        .volet-panel { display:none; }
-        .volet-panel.active { display:block; }
-        .volet-actions { display:flex; justify-content:space-between; margin-top:14px; gap:10px; }
-        .btn-secondary { background:#e5e7eb; color:#111827; padding:10px 14px; border:none; border-radius:5px; cursor:pointer; }
-        .btn-primary { background:#b91c1c; color:white; padding:10px 14px; border:none; border-radius:5px; cursor:pointer; }
-        .popup-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:50; }
-        .popup-overlay.show { display:flex; }
-        .popup-card { background:#fff; width:min(92vw, 420px); border-radius:10px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); border:1px solid #fecaca; }
-        .popup-title { margin:0 0 8px; color:#991b1b; font-weight:700; }
-        .popup-message { margin:0 0 12px; color:#7f1d1d; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <form method="POST" class="survey-form">
-            <h1>Questionnaire d'évaluation</h1>
+{% extends "base.html" %}
+{% block title %}Questionnaire d'évaluation{% endblock %}
 
-            {% if active_questionnaire %}
-                <div class="form-group" style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px;">
-                    <p style="font-weight:600; color:#991b1b; margin:0 0 4px 0;">{{ active_questionnaire.title }}</p>
-                    {% if active_questionnaire.description %}
-                        <p style="margin:0; color:#7f1d1d;">{{ active_questionnaire.description }}</p>
+{% block head_extra %}
+<style>
+    .survey-card {
+        max-width: 800px;
+        margin: 32px auto;
+        padding: 0 16px;
+    }
+    .survey-info-banner {
+        background: linear-gradient(135deg, var(--primary-50), #ede9fe);
+        border: 1px solid var(--primary-200);
+        border-radius: var(--radius-lg);
+        padding: 20px 24px;
+        margin-bottom: 24px;
+    }
+    .survey-info-banner .banner-title {
+        font-weight: 700;
+        font-size: 16px;
+        color: var(--primary-700);
+        margin: 0 0 4px 0;
+    }
+    .survey-info-banner .banner-desc {
+        margin: 0;
+        color: var(--gray-600);
+        font-size: 14px;
+    }
+    .volet-panel { display: none; }
+    .volet-panel.active { display: block; animation: fadeIn .3s ease-out; }
+    .volet-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--primary-700);
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid var(--primary-100);
+    }
+    .question-card {
+        padding: 16px 20px;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-md);
+        margin-bottom: 16px;
+        background: #fff;
+        transition: border-color var(--transition-fast);
+    }
+    .question-card:hover {
+        border-color: var(--primary-300);
+    }
+    .question-label {
+        display: block;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--gray-800);
+        margin-bottom: 10px;
+    }
+    .volet-actions {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+        gap: 12px;
+    }
+    .feedback-section {
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 2px solid var(--gray-200);
+    }
+    /* Popup overlay */
+    .popup-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:9999; }
+    .popup-overlay.show { display:flex; }
+    .popup-card { background:#fff; width:min(92vw, 440px); border-radius: var(--radius-lg); padding:24px; box-shadow: var(--shadow-xl); }
+    .popup-title { margin:0 0 8px; color: var(--primary-700); font-weight:700; font-size: 18px; }
+    .popup-message { margin:0 0 16px; color: var(--gray-600); font-size: 14px; }
+</style>
+{% endblock %}
+
+{% block layout %}
+<div class="public-layout">
+    <!-- Public Navbar -->
+    <nav class="public-navbar">
+        <div class="public-navbar-brand">
+            <div class="brand-icon">🎓</div>
+            <span>ITER Évaluation</span>
+        </div>
+        <div class="public-navbar-links">
+            <a href="{{ url_for('home') }}" class="btn btn-outline btn-sm">Accueil</a>
+        </div>
+    </nav>
+
+    <!-- Survey Content -->
+    <div class="survey-card">
+        <div class="card">
+            <div class="card-header">
+                <h1 style="font-size:22px; font-weight:800; margin:0;">📝 Questionnaire d'évaluation</h1>
+            </div>
+            <div class="card-body">
+                <form method="POST" class="survey-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                    {% if active_questionnaire %}
+                        <div class="survey-info-banner">
+                            <p class="banner-title">{{ active_questionnaire.title }}</p>
+                            {% if active_questionnaire.description %}
+                                <p class="banner-desc">{{ active_questionnaire.description }}</p>
+                            {% endif %}
+                        </div>
                     {% endif %}
-                </div>
-            {% endif %}
 
-            {% if class_questions %}
-                <div class="step-nav">
-                    {% for volet in volets %}
-                        <span class="step-pill {% if loop.first %}active{% endif %}" id="pill-{{ volet }}">{{ loop.index }}. {{ volet_labels[volet] }}</span>
-                    {% endfor %}
-                </div>
-
-                {% for volet in volets %}
-                    <div class="form-group volet-panel {% if loop.first %}active{% endif %}" data-step-index="{{ loop.index0 }}" id="panel-{{ volet }}">
-                        <h2 style="font-size:1.1rem; font-weight:600; color:#991b1b; margin-bottom:10px;">Volet {{ loop.index }} : {{ volet_labels[volet] }}</h2>
-                        {% if questions_by_volet[volet] %}
-                            {% for question in questions_by_volet[volet] %}
-                                <div style="margin-bottom:14px; padding:10px; border:1px solid #fee2e2; border-radius:8px;">
-                                    <label style="display:block; margin-bottom:6px; font-weight:500;">{{ question.question_text }}</label>
-                                    {% if question.response_type == 'scale' %}
-                                        <ul class="choice-list">
-                                            {% for i in range(11) %}
-                                                <li>
-                                                    <input type="radio" id="class_question_{{ question.id }}_{{ i }}" name="class_question_{{ question.id }}" value="{{ i }}" style="display:none;" {% if submitted_answers.get('class_question_' ~ question.id|string) == i|string %}checked{% endif %}>
-                                                    <button type="button" class="choice-button {% if submitted_answers.get('class_question_' ~ question.id|string) == i|string %}selected{% endif %}" onclick="selectChoice('class_question_{{ question.id }}', 'class_question_{{ question.id }}_{{ i }}')">{{ i }}</button>
-                                                </li>
-                                            {% endfor %}
-                                        </ul>
-                                    {% else %}
-                                        <textarea name="class_question_{{ question.id }}" class="textarea" rows="3" placeholder="Saisissez votre avis ici...">{{ submitted_answers.get('class_question_' ~ question.id|string, '') }}</textarea>
-                                    {% endif %}
+                    {% if class_questions %}
+                        <!-- Survey Steps Navigation -->
+                        <div class="survey-steps">
+                            {% for volet in volets %}
+                                <div class="survey-step {% if loop.first %}active{% endif %}" id="pill-{{ volet }}">
+                                    <span class="survey-step-number">{{ loop.index }}</span>
+                                    <span>{{ volet_labels[volet] }}</span>
                                 </div>
                             {% endfor %}
-                        {% else %}
-                            <p style="color:#6b7280;">Aucune question configurée pour ce volet.</p>
-                        {% endif %}
+                        </div>
 
-                        <div class="volet-actions">
-                            <button type="button" class="btn-secondary" onclick="changeStep(-1)" {% if loop.first %}style="visibility:hidden;"{% endif %}>Précédent</button>
-                            <button type="button" class="btn-primary" onclick="changeStep(1)">{% if loop.last %}Terminer les volets{% else %}Volet suivant{% endif %}</button>
+                        <!-- Volet Panels -->
+                        {% for volet in volets %}
+                            <div class="volet-panel {% if loop.first %}active{% endif %}" data-step-index="{{ loop.index0 }}" id="panel-{{ volet }}">
+                                <div class="volet-title">Volet {{ loop.index }} : {{ volet_labels[volet] }}</div>
+                                {% if questions_by_volet[volet] %}
+                                    {% for question in questions_by_volet[volet] %}
+                                        <div class="question-card">
+                                            <label class="question-label">{{ question.question_text }}</label>
+                                            {% if question.response_type == 'scale' %}
+                                                <div class="rating-group">
+                                                    {% for i in range(11) %}
+                                                        <input type="radio" class="rating-option" id="class_question_{{ question.id }}_{{ i }}" name="class_question_{{ question.id }}" value="{{ i }}" {% if submitted_answers.get('class_question_' ~ question.id|string) == i|string %}checked{% endif %}>
+                                                        <label class="rating-label" for="class_question_{{ question.id }}_{{ i }}">{{ i }}</label>
+                                                    {% endfor %}
+                                                </div>
+                                            {% else %}
+                                                <textarea name="class_question_{{ question.id }}" class="form-textarea" rows="3" placeholder="Saisissez votre avis ici...">{{ submitted_answers.get('class_question_' ~ question.id|string, '') }}</textarea>
+                                            {% endif %}
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="empty-state" style="padding: 24px;">
+                                        <div class="empty-state-icon">📭</div>
+                                        <p class="empty-state-text">Aucune question configurée pour ce volet.</p>
+                                    </div>
+                                {% endif %}
+
+                                <div class="volet-actions">
+                                    <button type="button" class="btn btn-outline" onclick="changeStep(-1)" {% if loop.first %}style="visibility:hidden;"{% endif %}>← Précédent</button>
+                                    <button type="button" class="btn btn-primary" onclick="changeStep(1)">{% if loop.last %}Terminer les volets ✓{% else %}Volet suivant →{% endif %}</button>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📭</div>
+                            <p class="empty-state-title">Aucune question disponible</p>
+                            <p class="empty-state-text">Aucune question n'est encore configurée pour votre classe.</p>
+                        </div>
+                    {% endif %}
+
+                    <div class="feedback-section">
+                        <div class="form-group">
+                            <label for="feedback" class="form-label">💬 Commentaire libre (optionnel)</label>
+                            <textarea id="feedback" name="feedback" class="form-textarea" rows="4" placeholder="Votre avis global...">{{ submitted_answers.get('feedback', '') }}</textarea>
                         </div>
                     </div>
-                {% endfor %}
-            {% else %}
-                <p>Aucune question n'est encore configurée pour votre classe.</p>
-            {% endif %}
 
-            <div class="form-group">
-                <label for="feedback">Commentaire libre (optionnel)</label>
-                <textarea id="feedback" name="feedback" class="textarea" rows="4" placeholder="Votre avis global...">{{ submitted_answers.get('feedback', '') }}</textarea>
+                    <div class="form-group" style="margin-top: 24px;">
+                        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Soumettre mon évaluation</button>
+                    </div>
+                </form>
             </div>
-
-            <div class="form-group">
-                <button type="submit" class="submit-button">Soumettre</button>
-            </div>
-        </form>
+        </div>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             <div id="validationPopup" class="popup-overlay show" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
                 <div class="popup-card">
-                    <p id="popupTitle" class="popup-title">Formulaire incomplet</p>
+                    <p id="popupTitle" class="popup-title">⚠️ Formulaire incomplet</p>
                     <p class="popup-message">{{ messages[0][1] }}</p>
-                    <button type="button" class="btn-primary" onclick="closeValidationPopup()">Compris</button>
+                    <button type="button" class="btn btn-primary" onclick="closeValidationPopup()">Compris</button>
                 </div>
             </div>
         {% endif %}
     {% endwith %}
+</div>
+{% endblock %}
 
-    <script>
-        let currentStep = 0;
-        const panels = Array.from(document.querySelectorAll('.volet-panel'));
-        const pills = Array.from(document.querySelectorAll('.step-pill'));
+{% block scripts %}
+<script>
+    let currentStep = 0;
+    const panels = Array.from(document.querySelectorAll('.volet-panel'));
+    const pills = Array.from(document.querySelectorAll('.survey-step'));
 
-        function showStep(index) {
-            if (!panels.length) return;
-            if (index < 0) index = 0;
-            if (index >= panels.length) index = panels.length - 1;
-            currentStep = index;
-            panels.forEach((panel, i) => panel.classList.toggle('active', i === currentStep));
-            pills.forEach((pill, i) => pill.classList.toggle('active', i === currentStep));
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function changeStep(direction) {
-            showStep(currentStep + direction);
-        }
-
-        function selectChoice(name, id) {
-            document.getElementById(id).checked = true;
-            document.querySelectorAll('input[name=' + name + ']').forEach(input => {
-                if (input.id !== id) {
-                    input.parentElement.querySelector('button').classList.remove('selected');
-                } else {
-                    input.parentElement.querySelector('button').classList.add('selected');
-                }
-            });
-        }
-
-        function closeValidationPopup() {
-            const popup = document.getElementById('validationPopup');
-            if (popup) popup.classList.remove('show');
-        }
-
-        document.querySelectorAll('input[type=\"radio\"]').forEach((input) => {
-            if (input.checked) {
-                input.parentElement.querySelector('button')?.classList.add('selected');
-            }
+    function showStep(index) {
+        if (!panels.length) return;
+        if (index < 0) index = 0;
+        if (index >= panels.length) index = panels.length - 1;
+        currentStep = index;
+        panels.forEach((panel, i) => panel.classList.toggle('active', i === currentStep));
+        pills.forEach((pill, i) => {
+            pill.classList.toggle('active', i === currentStep);
+            if (i < currentStep) pill.classList.add('completed');
+            else pill.classList.remove('completed');
         });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
-        showStep(0);
-    </script>
-</body>
-</html>
+    function changeStep(direction) {
+        showStep(currentStep + direction);
+    }
+
+    function closeValidationPopup() {
+        const popup = document.getElementById('validationPopup');
+        if (popup) popup.classList.remove('show');
+    }
+
+    showStep(0);
+</script>
+{% endblock %}

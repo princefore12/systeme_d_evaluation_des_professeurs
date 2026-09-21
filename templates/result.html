@@ -1,54 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Merci</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <style>
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #f8f9fa;
-            font-family: Arial, sans-serif;
-        }
-        .result-message {
-            text-align: center;
-            font-size: 3em;
-            font-weight: bold;
-            color: #007bff;
-            animation: fadeInZoom 3s ease-out, pulse 1.5s infinite;
-        }
+{% extends "base.html" %}
 
-        @keyframes fadeInZoom {
-            0% {
-                opacity: 0;
-                transform: scale(0.5);
-            }
-            100% {
-                opacity: 1;
-                transform: scale(1);
-            }
-        }
+{% block title %}Merci — ITER Évaluation{% endblock %}
 
-        @keyframes pulse {
-            0%, 100% {
-                transform: scale(1);
-                color: #4CAF50;
-            }
-            50% {
-                transform: scale(1.1);
-                color: #4CAF50;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="result-message">
-        Merci
+{% block layout %}
+<div class="public-layout">
+    <!-- Public Navbar -->
+    <nav class="public-navbar">
+        <div class="public-navbar-brand">
+            <span class="public-navbar-logo">🎓</span>
+            <span class="public-navbar-title">ITER Évaluation</span>
+        </div>
+        <div class="public-navbar-actions">
+            <a href="{{ url_for('select') }}" class="btn btn-outline btn-sm">Évaluer</a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Admin</a>
+            <a href="{{ url_for('teacher_login') }}" class="btn btn-outline btn-sm">Enseignant</a>
+        </div>
+    </nav>
+
+    <!-- Thank You Content -->
+    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 70vh; text-align: center; padding: 2rem;">
+        <div class="empty-state">
+            <div class="empty-state-icon">✅</div>
+            <h1 class="empty-state-title" style="font-size: 2rem;">Merci pour votre évaluation !</h1>
+            <p class="empty-state-text">Votre réponse a été enregistrée avec succès. Vos retours contribuent à l'amélioration continue de nos enseignements.</p>
+            <a href="{{ url_for('home') }}" class="btn btn-primary btn-lg" style="margin-top: 1.5rem;">Retour à l'accueil</a>
+        </div>
     </div>
-</body>
-</html>
+</div>
+{% endblock %}

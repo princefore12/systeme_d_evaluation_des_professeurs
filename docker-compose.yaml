@@ -1,21 +1,26 @@
+version: '3.8'
+
 services:
   web:
     build: .
-    ports:
-      - "5000:5000"
     volumes:
-      - .:/app
       - db_data:/app/instance
     environment:
-      FLASK_ENV: development
-    depends_on:
-      - db
+      FLASK_ENV: production
+      # SQLite database URI
+      SQLALCHEMY_DATABASE_URI: sqlite:///app/instance/site.db
+    restart: unless-stopped
 
-  db:
-    image: busybox
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
     volumes:
-      - db_data:/data
-    command: sleep infinity
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./static:/app/static:ro
+    depends_on:
+      - web
+    restart: unless-stopped
 
 volumes:
   db_data:

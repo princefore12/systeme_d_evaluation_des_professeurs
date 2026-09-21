@@ -9,6 +9,7 @@
     
     <!-- Formulaire pour ajouter une classe -->
     <form action="{{ url_for('manage_classe_matiere') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <label for="new_classe">Ajouter une nouvelle classe :</label>
         <input type="text" id="new_classe" name="new_classe" required>
         <button type="submit" name="action" value="add_classe">Ajouter Classe</button>
@@ -16,6 +17,7 @@
 
     <!-- Formulaire pour supprimer une classe -->
     <form action="{{ url_for('manage_classe_matiere') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <label for="classe">Supprimer une classe :</label>
         <select name="classe" id="classe" required>
             {% for classe in classes %}
@@ -27,6 +29,7 @@
 
     <!-- Formulaire pour ajouter une matière -->
     <form action="{{ url_for('manage_classe_matiere') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <label for="new_matiere">Ajouter une nouvelle matière :</label>
         <input type="text" id="new_matiere" name="new_matiere" required>
         <button type="submit" name="action" value="add_matiere">Ajouter Matière</button>
@@ -34,6 +37,7 @@
 
     <!-- Formulaire pour supprimer une matière -->
     <form action="{{ url_for('manage_classe_matiere') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <label for="matiere">Supprimer une matière :</label>
         <select name="matiere" id="matiere" required>
             {% for matiere in matieres %}

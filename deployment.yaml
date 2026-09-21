@@ -26,7 +26,21 @@ spec:
           mountPath: /app/data
       volumes:
       - name: sqlite-data
-        emptyDir: {}
+        persistentVolumeClaim:
+          claimName: sqlite-pvc
+
+---
+# PersistentVolumeClaim pour SQLite
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sqlite-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
 
 ---
 # Service pour l'application web

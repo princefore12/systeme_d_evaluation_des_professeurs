@@ -1,85 +1,122 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Réponses au Sondage</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
-    <style>
-        body {
-            background: linear-gradient(135deg, #f0f4ff, #e6f0ff);
-        }
-        .table-row:hover {
-            background-color: #f8fafc;
-            transform: translateY(-2px);
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-        .reset-button:hover {
-            transform: scale(1.05);
-            transition: all 0.3s ease;
-        }
-    </style>
-</head>
-<body class="bg-gray-50 min-h-screen p-6">
-    <!-- Barre de navigation -->
-    <nav class="bg-gradient-to-r from-red-700 to-red-900 p-4 text-white mb-8 shadow-lg">
-        <div class="container mx-auto flex justify-between items-center">
-            <h1 class="text-2xl font-bold">Réponses au Sondage</h1>
-            <a href="{{ url_for('admin') }}" class="bg-gray-800 px-4 py-2 rounded-lg hover:bg-gray-700 transition transform hover:scale-105">
-                Retour
-            </a>
-        </div>
-    </nav>
+{% extends "base.html" %}
 
-    <!-- Conteneur principal -->
-    <div class="container mx-auto bg-white rounded-xl shadow-2xl p-8">
-        <!-- Formulaire de filtre -->
-        <div class="mb-8 bg-gradient-to-r from-red-50 to-rose-50 p-6 rounded-lg shadow-md">
-            <form method="GET" action="{{ url_for('show_table') }}" class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4">
-                <label for="class_name" class="text-lg font-semibold text-gray-700">Filtrer par classe :</label>
-                <select name="class_name" id="class_name" class="p-2 border-2 border-gray-300 rounded-lg focus:border-red-500 focus:ring-2 focus:ring-red-200 transition w-full md:w-auto">
-                    <option value="">Toutes les classes</option>
-                    {% for classe in classes %}
-                        <option value="{{ classe.nom }}">{{ classe.nom }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="bg-red-700 text-white px-6 py-2 rounded-lg hover:bg-red-800 transition transform hover:scale-105">
-                    Filtrer
-                </button>
-            </form>
-        </div>
+{% block title %}Toutes les réponses{% endblock %}
 
-        <!-- Tableau des réponses -->
-        <div class="overflow-x-auto rounded-lg shadow-lg">
-            <table class="w-full bg-white">
-                <thead class="bg-gradient-to-r from-red-700 to-red-900 text-white">
-                    <tr>
-                        <th class="p-4 text-left font-bold">Classe</th>
-                        <th class="p-4 text-left font-bold">Matière</th>
-                        <th class="p-4 text-left font-bold">Commentaire</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for response in survey_responses %}
-                    <tr class="table-row border-b border-gray-200 hover:bg-gray-50">
-                        <td class="p-4 text-gray-700">{{ response.class_name }}</td>
-                        <td class="p-4 text-gray-700">{{ response.subject_name }}</td>
-                        <td class="p-4 text-gray-700">{{ response.feedback }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+{% block layout %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">🎓</div>
+                <div class="sidebar-logo-text">ITER Évaluation<small>Département ITER</small></div>
+            </div>
         </div>
-
-        <!-- Bouton de réinitialisation -->
-        <div class="mt-8 text-center">
-            <form action="{{ url_for('reset_survey_responses') }}" method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir réinitialiser tous les résultats ? Cette action est irréversible.')">
-                <button type="submit" class="reset-button bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition transform hover:scale-105">
-                    Réinitialiser les Résultats
-                </button>
-            </form>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Navigation</div>
+            <a href="{{ url_for('admin') }}" class="sidebar-link"><span class="icon">📊</span><span>Tableau de bord</span></a>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-link"><span class="icon">📈</span><span>Décisions</span></a>
+            <a href="{{ url_for('show_table') }}" class="sidebar-link active"><span class="icon">📋</span><span>Réponses</span></a>
+            <a href="{{ url_for('admin_audit') }}" class="sidebar-link"><span class="icon">🔍</span><span>Journal d'audit</span></a>
+            <div class="sidebar-section-title">Compte</div>
+            <a href="{{ url_for('change_credentials') }}" class="sidebar-link"><span class="icon">🔑</span><span>Identifiants</span></a>
+            <a href="{{ url_for('logout') }}" class="sidebar-link"><span class="icon">🚪</span><span>Déconnexion</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">{{ session.get('username', 'A')[0]|upper }}</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">{{ session.get('username', 'Admin') }}</div>
+                    <div class="sidebar-user-role">Administrateur</div>
+                </div>
+            </div>
         </div>
     </div>
-</body>
-</html>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="top-header">
+            <h1>Toutes les réponses</h1>
+            <p>Consultez et gérez les réponses au sondage</p>
+        </div>
+
+        <div class="page-content">
+            <!-- Filter Card -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header">
+                    <h3>🔎 Filtrer par classe</h3>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('show_table') }}">
+                        <div class="form-row form-row-3" style="align-items: flex-end;">
+                            <div class="form-group">
+                                <label class="form-label" for="class_name">Classe</label>
+                                <select name="class_name" id="class_name" class="form-select">
+                                    <option value="">Toutes les classes</option>
+                                    {% for classe in classes %}
+                                        <option value="{{ classe.nom }}">{{ classe.nom }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <button type="submit" class="btn btn-primary">Filtrer</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header">
+                    <h3>📋 Réponses au sondage</h3>
+                    <span class="badge badge-primary">{{ survey_responses|length }} résultat{{ 's' if survey_responses|length != 1 }}</span>
+                </div>
+                <div class="card-body" style="padding: 0;">
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Classe</th>
+                                    <th>Matière</th>
+                                    <th>Commentaire</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for response in survey_responses %}
+                                <tr>
+                                    <td><span class="badge badge-primary">{{ response.class_name }}</span></td>
+                                    <td>{{ response.subject_name }}</td>
+                                    <td>{{ response.feedback }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3">
+                                        <div class="empty-state">
+                                            <div class="empty-state-icon">📭</div>
+                                            <div class="empty-state-title">Aucune réponse</div>
+                                            <div class="empty-state-text">Aucune réponse au sondage n'a été trouvée pour les filtres sélectionnés.</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reset Card -->
+            <div class="card">
+                <div class="card-body" style="text-align: center;">
+                    <form action="{{ url_for('reset_survey_responses') }}" method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir réinitialiser tous les résultats ? Cette action est irréversible.')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <p style="margin-bottom: 1rem; color: var(--text-secondary, #666);">⚠️ Cette action supprimera toutes les réponses de manière irréversible.</p>
+                        <button type="submit" class="btn btn-danger">🗑️ Réinitialiser les Résultats</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

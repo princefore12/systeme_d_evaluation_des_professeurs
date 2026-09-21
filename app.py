@@ -9,16 +9,47 @@ import unicodedata
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash, Response, jsonify
 from flask_sqlalchemy import SQLAlchemy
+from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import text
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dev-secret-key-change-me')
+app.secret_key = os.getenv('FLASK_SECRET_KEY', secrets.token_hex(32))
 
 # Configuration de la base de données
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
+
+# Protection CSRF
+csrf = CSRFProtect(app)
+
+# Rate limiting simple (compteur en mémoire)
+_login_attempts = {}  # {ip: (count, first_attempt_time)}
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_WINDOW_SECONDS = 300  # 5 minutes
+
+
+def _check_rate_limit(ip):
+    """Retourne True si le nombre de tentatives est dépassé."""
+    now = datetime.utcnow()
+    if ip in _login_attempts:
+        count, first_time = _login_attempts[ip]
+        elapsed = (now - first_time).total_seconds()
+        if elapsed > LOGIN_WINDOW_SECONDS:
+            _login_attempts[ip] = (1, now)
+            return False
+        if count >= LOGIN_MAX_ATTEMPTS:
+            return True
+        _login_attempts[ip] = (count + 1, first_time)
+        return False
+    _login_attempts[ip] = (1, now)
+    return False
+
+
+def _reset_rate_limit(ip):
+    """Réinitialise le compteur après un login réussi."""
+    _login_attempts.pop(ip, None)
 
 FILIERES_ITER = ['I', 'IMT', 'EEA']
 L1_LABEL = 'L1 (sans filière)'
@@ -433,11 +464,44 @@ class ClassQuestionAnswer(db.Model):
     answer_value = db.Column(db.String(500), nullable=False)
 
 
-# Stockage sécurisé des mots de passe
-ADMIN_USERNAME = os.getenv('ADMIN_USERNAME', 'admin')
-ADMIN_PASSWORD_HASH = generate_password_hash(os.getenv('ADMIN_PASSWORD', 'adminpassword'))
+class AdminUser(db.Model):
+    """Modèle pour persister les identifiants admin en base de données."""
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(100), unique=True, nullable=False)
+    password_hash = db.Column(db.String(200), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# Identifiants par défaut (fallback si BDD vide)
+_DEFAULT_ADMIN_USERNAME = os.getenv('ADMIN_USERNAME', 'admin')
+_DEFAULT_ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', 'adminpassword')
 TEACHER_USERNAME = os.getenv('TEACHER_USERNAME', 'enseignant')
 TEACHER_PASSWORD_HASH = generate_password_hash(os.getenv('TEACHER_PASSWORD', 'enseignantpassword'))
+
+
+def _get_admin_user():
+    """Récupère l'admin depuis la BDD ou crée un utilisateur par défaut."""
+    admin = AdminUser.query.first()
+    if admin is None:
+        admin = AdminUser(
+            username=_DEFAULT_ADMIN_USERNAME,
+            password_hash=generate_password_hash(_DEFAULT_ADMIN_PASSWORD)
+        )
+        db.session.add(admin)
+        db.session.commit()
+    return admin
+
+
+def _validate_password(password):
+    """Vérifie que le mot de passe respecte la politique de sécurité."""
+    if len(password) < 8:
+        return False, 'Le mot de passe doit contenir au moins 8 caractères.'
+    if not re.search(r'[A-Z]', password):
+        return False, 'Le mot de passe doit contenir au moins une majuscule.'
+    if not re.search(r'[0-9]', password):
+        return False, 'Le mot de passe doit contenir au moins un chiffre.'
+    return True, ''
 
 
 def ensure_admin_session():
@@ -761,8 +825,8 @@ def create_campaign():
         return redirect(url_for('login'))
 
     name = request.form.get('campaign_name', '').strip()
-    if not name:
-        flash('Nom de campagne invalide.', 'danger')
+    if not name or len(name) > 100:
+        flash('Nom de campagne invalide (1-100 caractères).', 'danger')
         return redirect(url_for('admin'))
 
     campaign = EvaluationCampaign(name=name, filiere_name=CAMPAIGN_GLOBAL_LABEL, is_active=False)
@@ -980,21 +1044,30 @@ def export_tokens_pdf():
 
 @app.route('/change_credentials', methods=['GET', 'POST'])
 def change_credentials():
-    global ADMIN_USERNAME, ADMIN_PASSWORD_HASH
     if not ensure_admin_session():
         return redirect(url_for('login'))
 
     if request.method == 'POST':
         old_username = request.form['old_username']
         old_password = request.form['old_password']
-        new_username = request.form['new_username']
+        new_username = request.form['new_username'].strip()
         new_password = request.form['new_password']
 
-        if old_username == ADMIN_USERNAME and check_password_hash(ADMIN_PASSWORD_HASH, old_password):
-            ADMIN_USERNAME = new_username
-            ADMIN_PASSWORD_HASH = generate_password_hash(new_password)
+        admin = _get_admin_user()
+        if old_username == admin.username and check_password_hash(admin.password_hash, old_password):
+            # Valider le nouveau mot de passe
+            is_valid, msg = _validate_password(new_password)
+            if not is_valid:
+                flash(msg, 'danger')
+                return render_template('change_credentials.html')
+            if not new_username:
+                flash('Le nom d\'utilisateur ne peut pas être vide.', 'danger')
+                return render_template('change_credentials.html')
+            admin.username = new_username
+            admin.password_hash = generate_password_hash(new_password)
+            db.session.commit()
             log_audit('admin_credentials_changed', f'new_username={new_username}')
-            flash('Nom d\'utilisateur et mot de passe mis à jour avec succès.', 'success')
+            flash('Identifiants mis à jour avec succès et sauvegardés en base de données.', 'success')
             return redirect(url_for('admin'))
         flash('L\'ancien nom d\'utilisateur ou mot de passe est incorrect.', 'danger')
 
@@ -1004,11 +1077,20 @@ def change_credentials():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
+        client_ip = request.remote_addr
+        if _check_rate_limit(client_ip):
+            flash('Trop de tentatives de connexion. Réessayez dans 5 minutes.', 'danger')
+            log_audit('admin_login_rate_limited', f'ip={client_ip}')
+            return render_template('login.html')
+
         username = request.form['username']
         password = request.form['password']
-        if username == ADMIN_USERNAME and check_password_hash(ADMIN_PASSWORD_HASH, password):
+        admin = _get_admin_user()
+        if username == admin.username and check_password_hash(admin.password_hash, password):
+            session.clear()  # Régénération de session (anti-fixation)
             session['admin'] = True
             session['username'] = username
+            _reset_rate_limit(client_ip)
             log_audit('admin_login', f'user={username}')
             flash('Vous êtes connecté.', 'success')
             return redirect(url_for('admin'))
@@ -1019,6 +1101,12 @@ def login():
 @app.route('/teacher/login', methods=['GET', 'POST'])
 def teacher_login():
     if request.method == 'POST':
+        client_ip = request.remote_addr
+        if _check_rate_limit(client_ip):
+            flash('Trop de tentatives de connexion. Réessayez dans 5 minutes.', 'danger')
+            log_audit('teacher_login_rate_limited', f'ip={client_ip}')
+            return render_template('teacher_login.html')
+
         username = request.form['username']
         password = request.form['password']
 
@@ -1027,9 +1115,11 @@ def teacher_login():
         is_fallback_teacher_valid = username == TEACHER_USERNAME and check_password_hash(TEACHER_PASSWORD_HASH, password)
 
         if is_db_teacher_valid or is_fallback_teacher_valid:
+            session.clear()  # Régénération de session (anti-fixation)
             session['teacher'] = True
             session['teacher_username'] = username
             session['teacher_subject_name'] = db_teacher.assigned_subject_name if is_db_teacher_valid else None
+            _reset_rate_limit(client_ip)
             log_audit('teacher_login', f'user={username}')
             flash('Connexion enseignant réussie.', 'success')
             return redirect(url_for('teacher_dashboard'))
@@ -1037,7 +1127,7 @@ def teacher_login():
     return render_template('teacher_login.html')
 
 
-@app.route('/teacher/logout')
+@app.route('/teacher/logout', methods=['GET', 'POST'])
 def teacher_logout():
     if session.get('teacher'):
         log_audit('teacher_logout', f'user={session.get("teacher_username", "enseignant")}')
@@ -1103,7 +1193,7 @@ def teacher_dashboard():
     )
 
 
-@app.route('/logout')
+@app.route('/logout', methods=['GET', 'POST'])
 def logout():
     if session.get('admin'):
         log_audit('admin_logout', f'user={session.get("username", "admin")}')
@@ -1180,6 +1270,11 @@ def result():
 
 @app.route('/report', methods=['GET', 'POST'])
 def generate_report():
+    # Sécurité : vérifier que l'utilisateur est admin ou enseignant
+    if not session.get('admin') and not session.get('teacher'):
+        flash('Accès réservé. Veuillez vous connecter.', 'danger')
+        return redirect(url_for('login'))
+
     classe_name = request.form.get('classe', '').strip()
     matiere_name = request.form.get('matiere', '').strip()
     filiere_name = normalize_filiere_for_class(classe_name, request.form.get('filiere', '').strip())
@@ -1404,6 +1499,10 @@ def delete_survey_response(response_id):
 
 @app.route('/show_table', methods=['GET'])
 def show_table():
+    # Sécurité : accès réservé aux administrateurs
+    if not ensure_admin_session():
+        return redirect(url_for('login'))
+
     class_name = request.args.get('class_name', None)
     filiere_name = request.args.get('filiere_name', None)
 
@@ -1416,7 +1515,9 @@ def show_table():
     else:
         survey_responses = SurveyResponse.query.all()
 
-    return render_template('show_table.html', survey_responses=survey_responses)
+    # Fournir la liste des classes pour les filtres du template
+    classes = Classe.query.all()
+    return render_template('show_table.html', survey_responses=survey_responses, classes=classes)
 
 
 @app.route('/add_matiere', methods=['POST'])
@@ -1427,6 +1528,10 @@ def add_matiere():
     matiere_name = request.form.get('matiere_name', '').strip()
     class_name = request.form.get('class_name', '').strip()
     filiere_name = request.form.get('filiere_name', '').strip()
+
+    if len(matiere_name) > 100:
+        flash('Le nom de la matière est trop long (max 100 caractères).', 'danger')
+        return redirect(url_for('admin'))
 
     if matiere_name and class_name:
         if class_name not in CLASS_LEVELS:
@@ -1480,7 +1585,11 @@ def add_classe():
     if not ensure_admin_session():
         return redirect(url_for('login'))
 
-    classe_name = request.form.get('classe_name')
+    classe_name = request.form.get('classe_name', '').strip()
+    if not classe_name or len(classe_name) > 100:
+        flash('Nom de classe invalide (1-100 caractères).', 'danger')
+        return redirect(url_for('admin'))
+    
     if classe_name:
         db.session.add(Classe(nom=classe_name))
         db.session.commit()
@@ -1579,6 +1688,10 @@ def add_class_question():
 
     if not class_name or volet_name not in VOLETS or not question_text or response_type not in {'scale', 'text'}:
         flash('Paramètres invalides pour la question de classe.', 'danger')
+        return redirect(url_for('admin'))
+        
+    if len(question_text) > 300:
+        flash('Le texte de la question est trop long (max 300 caractères).', 'danger')
         return redirect(url_for('admin'))
 
     db.session.add(ClassQuestion(

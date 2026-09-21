@@ -1,123 +1,192 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Choisir Filière, Classe et Matière</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
-</head>
-<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-lg p-8 w-full max-w-xl">
-        <h1 class="text-2xl font-bold text-center mb-6 text-red-700">UTT-LOKO ITER : accès à l'évaluation</h1>
+{% extends "base.html" %}
+{% block title %}Commencer votre évaluation{% endblock %}
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="mb-4 space-y-2">
-                    {% for category, message in messages %}
-                        <p class="p-3 rounded {{ 'bg-red-100 text-red-700' if category in ['danger'] else 'bg-yellow-100 text-yellow-700' if category in ['warning'] else 'bg-green-100 text-green-700' }}">{{ message }}</p>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
+{% block head_extra %}
+<style>
+    .selection-wrapper {
+        max-width: 600px;
+        margin: 48px auto;
+        padding: 0 16px;
+    }
+    .step-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .step-dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--primary-600);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+    }
+    .step-text {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--primary-600);
+        text-transform: uppercase;
+        letter-spacing: .5px;
+    }
+    .token-hint {
+        font-size: 12px;
+        color: var(--gray-500);
+        margin-top: 6px;
+    }
+</style>
+{% endblock %}
 
-        <form method="POST" class="space-y-5">
-            <div>
-                <label for="classe" class="block text-gray-700 mb-2">Classe :</label>
-                <select name="classe" id="classe" required class="w-full p-2 border-2 border-gray-300 rounded-lg focus:border-red-500">
-                    <option value="">Sélectionner une classe</option>
-                    {% for classe in classes %}
-                        {% set cname = classe.nom|lower|replace(' ', '') %}
-                        <option value="{{ classe.id }}" data-is-l1="{{ 'true' if ('l1' in cname or 'licence1' in cname or 'license1' in cname) else 'false' }}">{{ classe.nom }}</option>
-                    {% endfor %}
-                </select>
+{% block layout %}
+<div class="public-layout">
+    <!-- Public Navbar -->
+    <nav class="public-navbar">
+        <div class="public-navbar-brand">
+            <div class="brand-icon">🎓</div>
+            <span>ITER Évaluation</span>
+        </div>
+        <div class="public-navbar-links">
+            <a href="{{ url_for('home') }}" class="btn btn-outline btn-sm">Accueil</a>
+        </div>
+    </nav>
+
+    <!-- Selection Content -->
+    <div class="selection-wrapper">
+        <div class="card animate-scale-in">
+            <div class="card-header" style="text-align:center;">
+                <div style="font-size:40px; margin-bottom:12px;">📋</div>
+                <h1 style="font-size:22px; font-weight:800; margin:0 0 4px 0;">Commencer votre évaluation</h1>
+                <p style="color:var(--gray-500); font-size:14px; margin:0;">UTT-LOKO ITER — Sélectionnez vos informations pour accéder au questionnaire</p>
             </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 
-            <div>
-                <label for="filiere" class="block text-gray-700 mb-2">Filière (L2 et + seulement) :</label>
-                <select name="filiere" id="filiere" class="w-full p-2 border-2 border-gray-300 rounded-lg focus:border-red-500">
-                    <option value="">Aucune (obligatoire seulement en L2 et +)</option>
-                    {% for filiere in filieres %}
-                        {% if filiere != 'L1 (sans filière)' %}
-                            <option value="{{ filiere }}">{{ filiere }}</option>
-                        {% endif %}
-                    {% endfor %}
-                </select>
-                <p class="text-xs text-gray-500 mt-1">En L1, la filière est automatiquement « L1 (sans filière) ». En L2/L3, vous pouvez choisir I/IMT/EEA ou Tronc commun.</p>
-            </div>
+                    <!-- Step 1: Classe -->
+                    <div class="form-group">
+                        <div class="step-indicator">
+                            <span class="step-dot">1</span>
+                            <span class="step-text">Classe</span>
+                        </div>
+                        <label for="classe" class="form-label">Classe :</label>
+                        <select name="classe" id="classe" required class="form-select">
+                            <option value="">Sélectionner une classe</option>
+                            {% for classe in classes %}
+                                {% set cname = classe.nom|lower|replace(' ', '') %}
+                                <option value="{{ classe.id }}" data-is-l1="{{ 'true' if ('l1' in cname or 'licence1' in cname or 'license1' in cname) else 'false' }}">{{ classe.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-            <div>
-                <label for="matiere" class="block text-gray-700 mb-2">Matière :</label>
-                <select name="matiere" id="matiere" required class="w-full p-2 border-2 border-gray-300 rounded-lg focus:border-red-500">
-                    <option value="">Sélectionner une matière</option>
-                    {% for matiere in matieres %}
-                        <option
-                            value="{{ matiere.id }}"
-                            data-class-name="{{ matiere.class_name }}"
-                            data-filiere-name="{{ matiere.filiere_name }}"
-                        >
-                            {{ matiere.nom }} ({{ matiere.class_name }} / {{ matiere.filiere_name }})
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
+                    <!-- Step 2: Filière -->
+                    <div class="form-group">
+                        <div class="step-indicator">
+                            <span class="step-dot">2</span>
+                            <span class="step-text">Filière</span>
+                        </div>
+                        <label for="filiere" class="form-label">Filière (L2 et + seulement) :</label>
+                        <select name="filiere" id="filiere" class="form-select">
+                            <option value="">Aucune (obligatoire seulement en L2 et +)</option>
+                            {% for filiere in filieres %}
+                                {% if filiere != 'L1 (sans filière)' %}
+                                    <option value="{{ filiere }}">{{ filiere }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        <p class="token-hint">En L1, la filière est automatiquement « L1 (sans filière) ». En L2/L3, vous pouvez choisir I/IMT/EEA ou Tronc commun.</p>
+                    </div>
 
-            <div>
-                <label for="access_token" class="block text-gray-700 mb-2">Token d'évaluation anonyme :</label>
-                <input type="text" id="access_token" name="access_token" required maxlength="20" placeholder="Ex: A1B2C3D4E5"
-                       class="w-full p-2 border-2 border-gray-300 rounded-lg focus:border-red-500 uppercase" />
-                <p class="text-xs text-gray-500 mt-1">Ce token est à usage unique et dépend de la campagne active.</p>
-            </div>
+                    <!-- Step 3: Matière -->
+                    <div class="form-group">
+                        <div class="step-indicator">
+                            <span class="step-dot">3</span>
+                            <span class="step-text">Matière</span>
+                        </div>
+                        <label for="matiere" class="form-label">Matière :</label>
+                        <select name="matiere" id="matiere" required class="form-select">
+                            <option value="">Sélectionner une matière</option>
+                            {% for matiere in matieres %}
+                                <option
+                                    value="{{ matiere.id }}"
+                                    data-class-name="{{ matiere.class_name }}"
+                                    data-filiere-name="{{ matiere.filiere_name }}"
+                                >
+                                    {{ matiere.nom }} ({{ matiere.class_name }} / {{ matiere.filiere_name }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-            <div class="text-center">
-                <button type="submit" class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-700 transition">
-                    Continuer vers le questionnaire
-                </button>
+                    <!-- Step 4: Token -->
+                    <div class="form-group">
+                        <div class="step-indicator">
+                            <span class="step-dot">4</span>
+                            <span class="step-text">Token</span>
+                        </div>
+                        <label for="access_token" class="form-label">Token d'évaluation anonyme :</label>
+                        <input type="text" id="access_token" name="access_token" required maxlength="20" placeholder="Ex: A1B2C3D4E5" class="form-input" style="text-transform:uppercase;" />
+                        <p class="token-hint">Ce token est à usage unique et dépend de la campagne active.</p>
+                    </div>
+
+                    <div class="form-group" style="margin-top:24px;">
+                        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">
+                            Continuer vers le questionnaire →
+                        </button>
+                    </div>
+                </form>
             </div>
-        </form>
+        </div>
     </div>
-    <script>
-        const classeSelect = document.getElementById('classe');
-        const filiereSelect = document.getElementById('filiere');
-        const matiereSelect = document.getElementById('matiere');
+</div>
+{% endblock %}
 
-        function updateFiliereRequirement() {
-            const selectedOption = classeSelect.options[classeSelect.selectedIndex];
-            const isL1 = selectedOption?.dataset?.isL1 === 'true';
-            filiereSelect.required = !isL1;
-            filiereSelect.disabled = isL1;
-            if (isL1) {
-                filiereSelect.value = 'L1 (sans filière)';
+{% block scripts %}
+<script>
+    const classeSelect = document.getElementById('classe');
+    const filiereSelect = document.getElementById('filiere');
+    const matiereSelect = document.getElementById('matiere');
+
+    function updateFiliereRequirement() {
+        const selectedOption = classeSelect.options[classeSelect.selectedIndex];
+        const isL1 = selectedOption?.dataset?.isL1 === 'true';
+        filiereSelect.required = !isL1;
+        filiereSelect.disabled = isL1;
+        if (isL1) {
+            filiereSelect.value = 'L1 (sans filière)';
+        }
+        updateMatiereOptions();
+    }
+
+    function updateMatiereOptions() {
+        const selectedClassName = classeSelect.options[classeSelect.selectedIndex]?.text || '';
+        const selectedFiliere = filiereSelect.value;
+        const visibleValues = [];
+
+        for (const option of matiereSelect.options) {
+            if (!option.value) {
+                option.hidden = false;
+                continue;
             }
-            updateMatiereOptions();
+            const optionClass = option.dataset.className;
+            const optionFiliere = option.dataset.filiereName;
+            const classMatch = !selectedClassName || optionClass === selectedClassName || optionClass === 'ALL';
+            const filiereMatch = !selectedFiliere || optionFiliere === selectedFiliere || optionFiliere === 'Tronc commun' || optionFiliere === 'ALL';
+            const visible = classMatch && filiereMatch;
+            option.hidden = !visible;
+            if (visible) visibleValues.push(option.value);
         }
 
-        function updateMatiereOptions() {
-            const selectedClassName = classeSelect.options[classeSelect.selectedIndex]?.text || '';
-            const selectedFiliere = filiereSelect.value;
-            const visibleValues = [];
-
-            for (const option of matiereSelect.options) {
-                if (!option.value) {
-                    option.hidden = false;
-                    continue;
-                }
-                const optionClass = option.dataset.className;
-                const optionFiliere = option.dataset.filiereName;
-                const classMatch = !selectedClassName || optionClass === selectedClassName || optionClass === 'ALL';
-                const filiereMatch = !selectedFiliere || optionFiliere === selectedFiliere || optionFiliere === 'Tronc commun' || optionFiliere === 'ALL';
-                const visible = classMatch && filiereMatch;
-                option.hidden = !visible;
-                if (visible) visibleValues.push(option.value);
-            }
-
-            if (!visibleValues.includes(matiereSelect.value)) {
-                matiereSelect.value = '';
-            }
+        if (!visibleValues.includes(matiereSelect.value)) {
+            matiereSelect.value = '';
         }
+    }
 
-        classeSelect.addEventListener('change', updateFiliereRequirement);
-        filiereSelect.addEventListener('change', updateMatiereOptions);
-        updateFiliereRequirement();
-    </script>
-</body>
-</html>
+    classeSelect.addEventListener('change', updateFiliereRequirement);
+    filiereSelect.addEventListener('change', updateMatiereOptions);
+    updateFiliereRequirement();
+</script>
+{% endblock %}
