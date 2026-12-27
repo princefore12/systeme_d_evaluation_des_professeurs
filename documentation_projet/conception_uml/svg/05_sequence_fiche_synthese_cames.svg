@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 520" width="100%" role="img" aria-label="Diagramme de Séquence — Fiche Synthèse CAMES Note 139.2025 et PDF SHA-256">
+<title>Diagramme de Séquence — Fiche Synthèse CAMES Note 139.2025 et PDF SHA-256</title>
+<defs>
+
+  <marker id="arr-open" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#334155" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-red" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#7F1D1D" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-green" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#166534" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-blue" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#1D4ED8" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#1E293B"/>
+  </marker>
+  <marker id="arr-solid-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#7F1D1D"/>
+  </marker>
+  <marker id="arr-solid-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#166534"/>
+  </marker>
+  <marker id="arr-solid-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#1D4ED8"/>
+  </marker>
+  <marker id="comp-dark" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#1E293B" stroke="#1E293B" stroke-width="1"/>
+  </marker>
+  <marker id="comp-green" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#166534" stroke="#166534" stroke-width="1"/>
+  </marker>
+  <marker id="comp-red" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#7F1D1D" stroke="#7F1D1D" stroke-width="1"/>
+  </marker>
+
+</defs>
+<rect x="0" y="0" width="980" height="520" fill="#FFFFFF"/>
+<rect x="23.0" y="16" width="134" height="34" rx="4" fill="#7F1D1D"/>
+<line x1="90" y1="50" x2="90" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="90" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">Directeur ITER</text>
+<text x="90" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">M. GNENESSIO ROBERT</text>
+<rect x="198.0" y="16" width="134" height="34" rx="4" fill="#1E293B"/>
+<line x1="265" y1="50" x2="265" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="265" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">SyntheseCames</text>
+<text x="265" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">Controller</text>
+<rect x="378.0" y="16" width="134" height="34" rx="4" fill="#7F1D1D"/>
+<line x1="445" y1="50" x2="445" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="445" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">CamesCompliance</text>
+<text x="445" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">Validator</text>
+<rect x="558.0" y="16" width="134" height="34" rx="4" fill="#1D4ED8"/>
+<line x1="625" y1="50" x2="625" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="625" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">StatisticalAgg.</text>
+<text x="625" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">Service</text>
+<rect x="728.0" y="16" width="134" height="34" rx="4" fill="#166534"/>
+<line x1="795" y1="50" x2="795" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="795" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">CamesPdfGenerator</text>
+<text x="795" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">(DomPDF UTF-8)</text>
+<rect x="856.0" y="16" width="112" height="34" rx="4" fill="#475569"/>
+<line x1="912" y1="50" x2="912" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="912" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">AuditLog</text>
+<text x="912" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">&amp; Storage</text>
+<rect x="30" y="122" width="920" height="108" fill="rgba(254,226,226,0.45)" stroke="#B91C1C" stroke-width="1.35"/><polygon points="30,122 86,122 86,134 79,140 30,140" fill="#B91C1C"/><text x="37" y="134.2" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="7.6" font-weight="700">alt</text><text x="94" y="134.2" fill="#B91C1C" font-family="Segoe UI, Arial, sans-serif" font-size="7.5" font-weight="700">[Violation d&#x27;un des 5 garde-fous CAMES (ex: date_lettre &gt;= date_fiche)]</text>
+<rect x="30" y="240" width="920" height="226" fill="rgba(240,253,244,0.40)" stroke="#166534" stroke-width="1.35"/><polygon points="30,240 86,240 86,252 79,258 30,258" fill="#166534"/><text x="37" y="252.2" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="7.6" font-weight="700">else</text><text x="94" y="252.2" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="7.5" font-weight="700">[Tous les garde-fous CAMES CCI 2024–2028 validés]</text>
+<line x1="90" y1="76" x2="265" y2="76" stroke="#7F1D1D" stroke-width="1.25" marker-end="url(#arr-solid-red)"/><rect x="93.4" y="62.8" width="168.3" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="177.5" y="71.5" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">1. POST /syntheses-cames/{id}/export-pdf</text>
+<line x1="265" y1="106" x2="445" y2="106" stroke="#7F1D1D" stroke-width="1.25" marker-end="url(#arr-solid-red)"/><rect x="236.6" y="92.8" width="236.8" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="355.0" y="101.5" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">2. verifierConformite(synthese, affectation, designation)</text>
+<rect x="201.3" y="140.9" width="487.5" height="11.1" rx="2.5" fill="#FEF2F2" opacity="0.96"/><text x="445" y="149" text-anchor="middle" fill="#991B1B" font-family="Segoe UI, Arial, sans-serif" font-size="6.6" font-weight="700">Vérifie : (1) permanent (2) N&gt;=5 (3) date_lettre &lt; date_fiche (4) éval. ens. != pédag. != titulaire cours (5) 3 encadrés + éthique</text>
+<line x1="445" y1="178" x2="265" y2="178" stroke="#B91C1C" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-red)"/><rect x="250.7" y="164.8" width="208.6" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="355.0" y="173.5" text-anchor="middle" fill="#B91C1C" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">3a. ValidationException (liste des blocages CAMES)</text>
+<line x1="265" y1="208" x2="90" y2="208" stroke="#B91C1C" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-red)"/><rect x="81.3" y="194.8" width="192.5" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="177.5" y="203.5" text-anchor="middle" fill="#B91C1C" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">3b. 422 — Génération PDF bloquée + motif exact</text>
+<line x1="445" y1="274" x2="265" y2="274" stroke="#166534" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-green)"/><rect x="315.2" y="260.8" width="79.6" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="355.0" y="269.5" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">4. conforme = true</text>
+<line x1="265" y1="304" x2="625" y2="304" stroke="#1D4ED8" stroke-width="1.25" marker-end="url(#arr-solid-blue)"/><rect x="340.7" y="290.8" width="208.6" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="445.0" y="299.5" text-anchor="middle" fill="#1D4ED8" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">5. agregerPourCames(inclure_synthese=true, max=50)</text>
+<rect x="490.2" y="320.5" width="269.6" height="11.5" rx="2.5" fill="#EFF6FF" opacity="0.96"/><text x="625" y="329" text-anchor="middle" fill="#1D4ED8" font-family="Segoe UI, Arial, sans-serif" font-size="7.0" font-weight="700">Exclut CAMES-04 (25 lignes) · si N&gt;50 tirage reproductible + graine</text>
+<line x1="625" y1="354" x2="265" y2="354" stroke="#1D4ED8" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-blue)"/><rect x="342.7" y="340.8" width="204.6" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="445.0" y="349.5" text-anchor="middle" fill="#1D4ED8" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">6. stats 25 lignes (n1..n4, % hors NULL) + graine</text>
+<line x1="265" y1="384" x2="795" y2="384" stroke="#166534" stroke-width="1.25" marker-end="url(#arr-solid-green)"/><rect x="389.4" y="370.8" width="281.2" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="530.0" y="379.5" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">7. rendrePdf(logo UTT-LOKO, 25 lignes, 3 encadrés, double signature)</text>
+<line x1="795" y1="414" x2="912" y2="414" stroke="#475569" stroke-width="1.25" marker-end="url(#arr-solid)"/><rect x="779.4" y="400.8" width="148.1" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="853.5" y="409.5" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">8. stocker PDF + SHA-256 + AuditLog</text>
+<line x1="265" y1="448" x2="90" y2="448" stroke="#7F1D1D" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-red)"/><rect x="36.9" y="434.8" width="281.2" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="177.5" y="443.5" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">9. Téléchargement PDF officiel (pour remise en entretien humain Q18)</text>
+</svg>

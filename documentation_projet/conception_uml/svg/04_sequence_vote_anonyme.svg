@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 520" width="100%" role="img" aria-label="Diagramme de Séquence — Vote Anonyme par Jeton Jetable &amp; Auto-Destruction">
+<title>Diagramme de Séquence — Vote Anonyme par Jeton Jetable &amp; Auto-Destruction</title>
+<defs>
+
+  <marker id="arr-open" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#334155" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-red" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#7F1D1D" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-green" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#166534" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-blue" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#1D4ED8" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#1E293B"/>
+  </marker>
+  <marker id="arr-solid-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#7F1D1D"/>
+  </marker>
+  <marker id="arr-solid-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#166534"/>
+  </marker>
+  <marker id="arr-solid-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#1D4ED8"/>
+  </marker>
+  <marker id="comp-dark" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#1E293B" stroke="#1E293B" stroke-width="1"/>
+  </marker>
+  <marker id="comp-green" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#166534" stroke="#166534" stroke-width="1"/>
+  </marker>
+  <marker id="comp-red" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#7F1D1D" stroke="#7F1D1D" stroke-width="1"/>
+  </marker>
+
+</defs>
+<rect x="0" y="0" width="990" height="520" fill="#FFFFFF"/>
+<rect x="22.0" y="16" width="136" height="34" rx="4" fill="#166534"/>
+<line x1="90" y1="50" x2="90" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="90" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">Étudiant Répondant</text>
+<text x="90" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">(Coupon Jeton / QR)</text>
+<rect x="197.0" y="16" width="136" height="34" rx="4" fill="#1E293B"/>
+<line x1="265" y1="50" x2="265" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="265" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">TokenVoteController</text>
+<text x="265" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">/evaluer · stripIp</text>
+<rect x="377.0" y="16" width="136" height="34" rx="4" fill="#1D4ED8"/>
+<line x1="445" y1="50" x2="445" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="445" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">SubmitVoteRequest</text>
+<text x="445" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">Validation</text>
+<rect x="557.0" y="16" width="136" height="34" rx="4" fill="#7F1D1D"/>
+<line x1="625" y1="50" x2="625" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="625" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">AnonymizationVote</text>
+<text x="625" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">Service</text>
+<rect x="727.0" y="16" width="136" height="34" rx="4" fill="#334155"/>
+<line x1="795" y1="50" x2="795" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="795" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">JetonEvaluation &amp;</text>
+<text x="795" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">EmargementJeton</text>
+<rect x="857.0" y="16" width="118" height="34" rx="4" fill="#14532D"/>
+<line x1="916" y1="50" x2="916" y2="496" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,3"/>
+<text x="916" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="8.0" font-weight="700">Urne Anonyme</text>
+<text x="916" y="42.5" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Courier New, monospace" font-size="6.8">Zone 3 (Zéro FK)</text>
+<rect x="28" y="148" width="932" height="76" fill="rgba(255,251,235,0.55)" stroke="#B45309" stroke-width="1.35"/><polygon points="28,148 84,148 84,160 77,166 28,166" fill="#B45309"/><text x="35" y="160.2" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="7.6" font-weight="700">alt</text><text x="92" y="160.2" fill="#B45309" font-family="Segoe UI, Arial, sans-serif" font-size="7.5" font-weight="700">[Campagne fermée OU jeton invalide/épuisé OU volet déjà émargé sur ce jeton]</text>
+<rect x="210" y="236" width="754" height="206" fill="rgba(253,242,242,0.40)" stroke="#7F1D1D" stroke-width="1.35"/><polygon points="210,236 276.0,236 276.0,248 269.0,254 210,254" fill="#7F1D1D"/><text x="217" y="248.2" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="7.6" font-weight="700">critical</text><text x="284.0" y="248.2" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.5" font-weight="700">[DB::transaction() — Barrière d&#x27;anonymat irréversible ARTCI (zéro identité étudiante)]</text>
+<line x1="90" y1="74" x2="265" y2="74" stroke="#166534" stroke-width="1.25" marker-end="url(#arr-solid-green)"/><rect x="45.0" y="60.8" width="265.0" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="177.5" y="69.5" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">1. POST /evaluer/{volet} (code_jeton, réponses, durée — SANS IP)</text>
+<line x1="265" y1="104" x2="445" y2="104" stroke="#1D4ED8" stroke-width="1.25" marker-end="url(#arr-solid-blue)"/><rect x="240.6" y="90.8" width="228.8" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="355.0" y="99.5" text-anchor="middle" fill="#1D4ED8" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">2. valider(items 1..4|NULL, textes facultatifs, has_tp)</text>
+<line x1="445" y1="132" x2="265" y2="132" stroke="#1D4ED8" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-blue)"/><rect x="313.2" y="118.8" width="83.6" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="355.0" y="127.5" text-anchor="middle" fill="#1D4ED8" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">3. données validées</text>
+<line x1="265" y1="174" x2="795" y2="174" stroke="#B45309" stroke-width="1.25" marker-end="url(#arr-solid-red)"/><rect x="407.6" y="160.8" width="244.9" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="530.0" y="169.5" text-anchor="middle" fill="#B45309" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">4a. vérifier SHA-256(code), is_epuise=false &amp; unicité volet</text>
+<line x1="265" y1="204" x2="90" y2="204" stroke="#B45309" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-red)"/><rect x="67.2" y="190.8" width="220.7" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="177.5" y="199.5" text-anchor="middle" fill="#B45309" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">4b. 422 / Jeton invalide, épuisé ou volet déjà soumis</text>
+<line x1="265" y1="266" x2="625" y2="266" stroke="#7F1D1D" stroke-width="1.25" marker-end="url(#arr-solid-red)"/><rect x="332.6" y="252.8" width="224.7" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="445.0" y="261.5" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">5. enregistrerVoteAnonyme(token_hash, volet, réponses)</text>
+<line x1="625" y1="296" x2="795" y2="296" stroke="#334155" stroke-width="1.25" marker-end="url(#arr-solid)"/><rect x="585.5" y="282.8" width="248.9" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="710.0" y="291.5" text-anchor="middle" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">6. INSERT EmargementJeton(jeton_id, volet, emarge_date=DATE)</text>
+<line x1="625" y1="326" x2="795" y2="326" stroke="#7F1D1D" stroke-width="1.25" marker-end="url(#arr-solid-red)"/><rect x="575.5" y="312.8" width="269.1" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="710.0" y="321.5" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">7. si tous volets classe votés : is_epuise=true, epuise_date=DATE</text>
+<rect x="486.3" y="344.5" width="277.5" height="11.5" rx="2.5" fill="#FDF2F2" opacity="0.96"/><text x="625" y="353" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.0" font-weight="700">8. Générer UUID v4 · tronquer DATE · détecter suspect_uniforme (&lt;20s)</text>
+<line x1="625" y1="380" x2="916" y2="380" stroke="#166534" stroke-width="1.25" marker-end="url(#arr-solid-green)"/><rect x="662.2" y="366.8" width="216.7" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="770.5" y="375.5" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">9. INSERT SoumissionAnonyme (ZÉRO jeton_id, ZÉRO IP)</text>
+<line x1="625" y1="408" x2="916" y2="408" stroke="#166534" stroke-width="1.25" marker-end="url(#arr-solid-green)"/><rect x="680.3" y="394.8" width="180.4" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="770.5" y="403.5" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="700">10. INSERT N × ReponseDetail (1..4 ou NULL)</text>
+<line x1="625" y1="430" x2="265" y2="430" stroke="#7F1D1D" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-red)"/><rect x="379.0" y="416.8" width="132.0" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="445.0" y="425.5" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">11. COMMIT transaction atomique</text>
+<line x1="265" y1="468" x2="90" y2="468" stroke="#166534" stroke-width="1.25" stroke-dasharray="4,2.5" marker-end="url(#arr-open-green)"/><rect x="22.8" y="454.8" width="309.4" height="11.7" rx="2.5" fill="#FFFFFF" opacity="0.96"/><text x="177.5" y="463.5" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="400">12. 200 OK — Purge localStorage (jeton brûlé si complet · aucun audit_logs)</text>
+</svg>

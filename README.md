@@ -1,60 +1,53 @@
-# 🎓 Système Web d’Évaluation des Enseignements - UTT-LOKO (ITER)  
+# UTT-LOKO — Département ITER : Système Web d'Évaluation des Enseignements
 
-## 📖 Aperçu  
-Base applicative initialement inspirée d'un cas DIT, maintenant adaptée au **Département ITER de l'UTT-LOKO** pour :  
-- **Remplacer Typeform** (limités en contrôle des données et analyses).  
-- **Automatiser** la collecte et l'analyse des évaluations enseignants/cours.  
-- **Garantir la confidentialité** (données hébergées en interne).  
+Application **Laravel 13** d'évaluation anonyme des enseignements pour le département **ITER** (*Informatique, Télécommunications, Électronique et Réseaux*) de l'**UTT-LOKO**, conforme au référentiel **CAMES** et à la loi ivoirienne **n° 2013-450**.
 
-## 🛠 Fonctionnalités  
-### Pour les Étudiants  
-- Évaluation des cours via interface simplifiée (notes/commentaires).  
-- Sélection dynamique des **filières (I/IMT/EEA)**, classes et matières.  
+## Organisation du dépôt
 
-### Pour les Administrateurs  
-- Génération de rapports PDF/Excel (stats agrégées, tendances).  
-- Gestion des classes/matières et réinitialisation des sondages.  
+- **Racine (`/`)** : application Laravel 13 (`app/`, `bootstrap/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `storage/`, `tests/`).
+- **`documentation_projet/`** : spécifications maîtres (`.md`, `.pdf`), dossier de conception UML (`CONCEPTION_UML_LARAVEL_UTT_LOKO_ITER.*`, `conception_uml/`), questionnaire directeur (`.docx`, `.pdf`, `.md`), référentiel et jeux de données CSV (`donnees_seeders_laravel/`), emplois du temps et recherches.
+- **`ancien_projet_flask/`** : archive de l'ancien prototype Python / Flask, de ses environnements et des anciens documents V1 / DevOps.
 
-## ⚙️ Architecture  
-```mermaid  
-graph TD  
-    A[Flask Backend] --> B[(SQLite)]  
-    A --> C[Frontend HTML/Tailwind]  
-    D[Jenkins CI/CD] --> E[Docker Containers]  
-    E --> F[Kubernetes Cluster]  
+## Prérequis PHP (XAMPP)
 
+Activer les extensions `gd` (PDF DomPDF) et `zip` (import / export Excel OpenSpout) dans `C:\xampp\php\php.ini` en retirant le `;` devant :
 
-## 🔁 Adaptation au cahier des charges ITER
-Un guide d’analyse et de migration vers le contexte **Département ITER (I/IMT/EEA)** est disponible ici :
-- `ADAPTATION_ITER.md`
+```ini
+extension=gd
+extension=zip
+```
 
+## Base de données (XAMPP / phpMyAdmin)
 
-## ✅ Adaptation déjà implémentée (phase 1)
-- Rebranding UTT-LOKO / ITER dans l'interface.
-- Ajout de la sélection de filière côté étudiant et administration.
-- Filtrage des rapports par filière + classe + matière.
+L'application utilise **MariaDB / MySQL** en local (`DB_CONNECTION=mariadb`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=utt_loko_iter_eval`, `DB_USERNAME=root`).
 
+- Interface phpMyAdmin : `http://localhost/phpmyadmin` → base **`utt_loko_iter_eval`** (`23` tables métier + `migrations`, sans table `etudiants`).
+- Les tests automatisés PHPUnit (`phpunit.xml`) s'exécutent sur SQLite en mémoire (`:memory:`) afin de ne jamais altérer la base MariaDB locale.
 
-## 📌 Documentation projet tutoré (phase 2)
-- `CAHIER_DES_CHARGES_V1.md`
-- `PLAN_GESTION_PROJET_V1.md`
+## Lancement manuel
 
+1. Démarrer **MySQL / MariaDB** dans le panneau de contrôle XAMPP.
+2. Lancer le serveur Laravel depuis la racine du projet :
 
-## ✅ Adaptation déjà implémentée (phase 3)
-- Campagnes d'évaluation par filière (création + activation).
-- Génération de tokens anonymes à usage unique par filière/classe/matière.
-- Accès au questionnaire conditionné par token valide et campagne active.
+```powershell
+php artisan serve
+```
 
+3. Accès :
+   - Urne étudiante (jetons anonymes à usage unique) : `http://127.0.0.1:8000/evaluer`
+   - Administration (RBAC) : `http://127.0.0.1:8000/login`
+   - Comptes back-office : `direction.iter`, `admin.scolarite`, `resp.info`, `resp.imt`, `resp.eea`, `ciaq.utt` (mot de passe initial défini par `UTT_INITIAL_ADMIN_PASSWORD` dans `.env`).
 
-## ✅ Adaptation déjà implémentée (phase 4)
-- Dashboard décisionnel avec filtres (filière / classe / matière).
-- KPI pédagogiques, organisationnels et infrastructures.
-- Export CSV des données filtrées.
+## Commandes utiles
 
+```powershell
+# Installer ou reconstruire la base MariaDB avec les données 2026-2027
+php artisan migrate:fresh --seed
 
-## ✅ Adaptation déjà implémentée (phase 5)
-- Configuration de sécurité via variables d'environnement (`FLASK_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`).
-- Journal d'audit des actions sensibles (connexion admin, campagnes, tokens, gestion classes/matières, reset).
-- Endpoint de supervision `/health`.
-- Tests automatisés initiaux (santé + audit login).
-- Consultation du journal d'audit via interface admin et fermeture de campagne.
+# Compiler les assets Vite (Tailwind v4, Alpine.js, Chart.js)
+npm run build
+
+# Vérifier le style PHP et exécuter les tests automatisés
+php vendor/bin/pint --test
+php artisan test
+```

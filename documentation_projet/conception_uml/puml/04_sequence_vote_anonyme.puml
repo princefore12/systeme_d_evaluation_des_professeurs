@@ -1,0 +1,32 @@
+@startuml 04_sequence_vote_anonyme
+autonumber
+skinparam shadowing false
+title Séquence — Vote Anonyme par Jeton Jetable & Barrière ARTCI (Loi 2013-450)
+
+actor "Étudiant Répondant\n(Coupon Jeton / QR)" as Etu
+participant "TokenVoteController\n/evaluer <<stripIp>>" as Ctrl
+participant "SubmitVoteRequest" as Req
+participant "AnonymizationVoteService" as Svc
+database "JetonEvaluation &\nEmargementJeton" as Jeton
+database "SoumissionAnonyme\n& ReponseDetail" as Urne
+
+Etu -> Ctrl : POST /evaluer/{volet} (code_jeton, réponses, durée — SANS IP)
+Ctrl -> Req : valider(échelle 1..4|NULL, textes facultatifs, has_tp)
+Req --> Ctrl : données validées
+
+alt Campagne fermée OU jeton invalide/épuisé OU volet déjà émargé sur ce jeton
+  Ctrl -> Jeton : vérifier SHA-256(code), is_epuise=false & unicité volet
+  Ctrl --> Etu : 422 / Jeton invalide, épuisé ou volet déjà soumis
+else Jeton valide et volet non émargé
+  critical DB::transaction() — Barrière d'anonymat ARTCI
+    Ctrl -> Svc : enregistrerVoteAnonyme(token_hash, volet, réponses)
+    Svc -> Jeton : INSERT EmargementJeton(emarge_date=DATE(now))
+    Svc -> Jeton : si tous volets classe votés : is_epuise=true, epuise_date=DATE
+    note over Svc : Génère UUID v4, tronque DATE YYYY-MM-DD,\nZÉRO jeton_id, ZÉRO IP, ZÉRO User-Agent
+    Svc -> Urne : INSERT SoumissionAnonyme(uuid, submitted_date)
+    Svc -> Urne : INSERT N x ReponseDetail(valeur 1..4|NULL)
+    Svc --> Ctrl : COMMIT
+  end
+  Ctrl --> Etu : 200 OK — Purge localStorage (jeton brûlé si complet)
+end
+@enduml

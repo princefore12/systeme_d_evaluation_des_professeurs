@@ -1,0 +1,23 @@
+matricule_interne,civilite,nom,prenoms,nom_affiche_edt,statut,grade_cames,cts_cames,fonction_actuelle
+ENS-001,M.,GNENESSIO,ROBERT,M. GNENESSIO ROBERT,permanent,MA,STI,Directeur du Département ITER
+ENS-002,M.,CAMARA,,M. CAMARA,permanent,MA,STI,Enseignant-chercheur / Encadrant projets L3
+ENS-003,M.,AKOSSO,,M. AKOSSO,permanent,Assistant,STI,Enseignant Informatique & Systèmes
+ENS-004,M.,GONO,,M. GONO,vacataire,,STI,Enseignant Systèmes & Architecture
+ENS-005,M.,ACHY ACHY,BORIS,M. ACHY ACHY BORIS,permanent,Assistant,STI,Enseignant Électronique & Langage machine
+ENS-006,M.,N'GUESSAN,,M. N'GUESSAN,permanent,MA,MPC,Enseignant Mathématiques & Théories
+ENS-007,M.,YAVO,,M. YAVO,permanent,MA,MPC,"Enseignant Analyse, Probabilités & Statistiques"
+ENS-008,M.,N'GBESSO,,M. N'GBESSO,permanent,MA,STI,"Enseignant Réseaux, Qualité & Gestion de projet"
+ENS-009,M.,ANGAMAN,,M. ANGAMAN,permanent,Assistant,STI,Enseignant Génie logiciel & Merise
+ENS-010,M.,ZAKA,,M. ZAKA,permanent,MA,MPC,"Enseignant Physique, Mécanique & Électrocinétique"
+ENS-011,M.,KOSSA,,M. KOSSA,permanent,Assistant,MPC,Enseignant Mathématiques (Algèbre & Trigonométrie)
+ENS-012,M.,TOURE,,M. TOURE,vacataire,,,Enseignant Histoire des sciences
+ENS-013,M.,KOKOBOU,,M. KOKOBOU,vacataire,,,"Enseignant Économie, Gestion & Entrepreneuriat"
+ENS-014,M.,PEKOULAS,,M. PEKOULAS,vacataire,,,Enseignant PPP & Méthodologie universitaire
+ENS-015,M.,KONE,AMIDOU,M. KONE AMIDOU,permanent,Assistant,,Enseignant Anglais scientifique & Communication
+ENS-016,M.,N'GUESSAN BI,,M. N'GUESSAN BI,vacataire,,,Enseignant Communication & Compréhension
+ENS-017,M.,AFFI,,M. AFFI,vacataire,,,Enseignant Techniques d'expression (TEFEO / Orale)
+ENS-018,M.,AYIHA,HYPOLITE,M. AYIHA HYPOLITE,vacataire,,,Enseignant Technique d'expression écrite
+ENS-019,M.,NINDJIN,,M. NINDJIN,vacataire,,STI,Enseignant Programmation web
+ENS-020,M.,NIAVA,,M. NIAVA,permanent,Assistant,STI,Enseignant Télécommunications & Électronique
+ENS-021,M.,NEMLIN,,M. NEMLIN,permanent,MA,STI,Enseignant Automatique & Simulation MATLAB
+ENS-022,M.,ADOPO,,M. ADOPO,vacataire,,STI,Enseignant Modélisation & Analyse EEA

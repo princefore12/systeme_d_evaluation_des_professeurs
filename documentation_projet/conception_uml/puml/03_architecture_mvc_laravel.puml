@@ -1,0 +1,59 @@
+@startuml 03_architecture_mvc_laravel
+skinparam shadowing false
+skinparam packageStyle rectangle
+title Architecture MVC + Services + Policies — Laravel 11/12 (UTT-LOKO / ITER — 100 % Jetons)
+
+package "1. Présentation & Middlewares" {
+  [Blade Back-Office + Chart.js] as V1
+  [Blade /evaluer + Alpine.js\n(Jeton/QR < 100 Ko)] as V2
+  [EnsureRoleMiddleware\n(4 rôles RBAC)] as MW1
+  [StripStudentIpMiddleware\n(Routes /evaluer/*)] as MW2
+}
+
+package "2. Controllers, FormRequests & Policies" {
+  [TokenVoteController] as C1
+  [ScolariteImportController] as C2
+  [CampagneController &\nFicheSequenceController] as C3
+  [SyntheseCamesController] as C4
+  [CiaqReportController] as C5
+}
+
+package "3. Services Métier (app/Services/)" {
+  [AnonymizationVoteService] as S1
+  [StatisticalAggregationService] as S2
+  [CamesComplianceValidator] as S3
+  [CamesPdfGeneratorService\n& TokenCouponPdfService] as S4
+  [ScolariteImportService] as S5
+}
+
+package "4. Persistance & Librairies" {
+  database "21 Modèles Eloquent + 2 pivots\n(23 tables MySQL / SQLite)" as DB
+  [barryvdh/laravel-dompdf] as PDF
+  [openspout / laravel-excel] as XLS
+  [Storage Local + SHA-256] as ST
+}
+
+V2 --> MW2
+MW2 --> C1
+V1 --> MW1
+MW1 --> C2
+MW1 --> C3
+MW1 --> C4
+MW1 --> C5
+
+C1 --> S1
+C2 --> S5
+C3 --> S4
+C4 --> S3
+C4 --> S2
+C4 --> S4
+C5 --> S2
+
+S1 --> DB
+S2 --> DB
+S3 --> DB
+S4 --> PDF
+S4 --> ST
+S5 --> XLS
+S5 --> DB
+@enduml

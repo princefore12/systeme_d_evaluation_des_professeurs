@@ -1,0 +1,29 @@
+type_entite,code,intitule,niveau,filiere_code,batiment_ou_zone
+classe,L1-G1,Licence 1 ITER — Groupe 1 (Tronc commun),L1,TC_L1,Campus Marcory Zone 4C
+classe,L1-G2,Licence 1 ITER — Groupe 2 (Tronc commun),L1,TC_L1,Campus Marcory Zone 4C
+classe,L1-G3,Licence 1 ITER — Groupe 3 (Tronc commun),L1,TC_L1,Campus Marcory Zone 4C
+classe,L2-INFO,Licence 2 ITER — Filière Informatique (I),L2,I,Campus Marcory Zone 4C
+classe,L2-IMT,Licence 2 ITER — Filière IMT,L2,IMT,Campus Marcory Zone 4C
+classe,L2-EEA,Licence 2 ITER — Filière EEA,L2,EEA,Campus Marcory Zone 4C
+classe,L3-INFO,Licence 3 ITER — Filière Informatique (I),L3,I,Campus Marcory Zone 4C
+classe,L3-IMT,Licence 3 ITER — Filière IMT,L3,IMT,Campus Marcory Zone 4C
+classe,L3-EEA,Licence 3 ITER — Filière EEA,L3,EEA,Campus Marcory Zone 4C
+salle,SALLE 9,Salle 9,,,Campus Marcory Zone 4C
+salle,SALLE B1,Salle B1,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B2,Salle B2,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B3,Salle B3,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B4,Salle B4,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B5,Salle B5,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B6,Salle B6,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B7,Salle B7,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B8,Salle B8,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B10,Salle B10,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B12,Salle B12,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B13,Salle B13,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B14,Salle B14,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B15,Salle B15,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B16,Salle B16,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B17,Salle B17,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B18,Salle B18,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B19,Salle B19,,,Bâtiment B — Marcory Zone 4C
+salle,SALLE B20,Salle B20,,,Bâtiment B — Marcory Zone 4C

@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 515" width="100%" role="img" aria-label="Diagrammes d&#x27;États-Transitions et d&#x27;Activité UML 2.5 — UTT-LOKO ITER (Jetons Jetables)">
+<title>Diagrammes d&#x27;États-Transitions et d&#x27;Activité UML 2.5 — UTT-LOKO ITER (Jetons Jetables)</title>
+<defs>
+
+  <marker id="arr-open" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#334155" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-red" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#7F1D1D" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-green" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#166534" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-open-blue" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="7" markerHeight="6" orient="auto">
+    <path d="M 1 1 L 10.5 5 L 1 9" fill="none" stroke="#1D4ED8" stroke-width="1.4"/>
+  </marker>
+  <marker id="arr-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#1E293B"/>
+  </marker>
+  <marker id="arr-solid-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#7F1D1D"/>
+  </marker>
+  <marker id="arr-solid-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#166534"/>
+  </marker>
+  <marker id="arr-solid-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#1D4ED8"/>
+  </marker>
+  <marker id="comp-dark" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#1E293B" stroke="#1E293B" stroke-width="1"/>
+  </marker>
+  <marker id="comp-green" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#166534" stroke="#166534" stroke-width="1"/>
+  </marker>
+  <marker id="comp-red" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="10" markerHeight="7" orient="auto">
+    <path d="M 1 5 L 8 1 L 15 5 L 8 9 z" fill="#7F1D1D" stroke="#7F1D1D" stroke-width="1"/>
+  </marker>
+
+</defs>
+<rect x="0" y="0" width="980" height="515" fill="#FFFFFF"/>
+<rect x="14" y="12" width="952" height="120" rx="8" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.2"/>
+<text x="26" y="29" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="9.0" font-weight="700">A. Diagramme d'États-Transitions — Cycle de vie d'une Campagne &amp; des Jetons (Q4)</text>
+<circle cx="50" cy="78" r="9" fill="#1E293B"/>
+<line x1="59" y1="78" x2="96" y2="78" stroke="#1E293B" stroke-width="1.3" marker-end="url(#arr-solid)"/>
+<rect x="99" y="55" width="190" height="46" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<text x="194.0" y="71" text-anchor="middle" fill="#0F172A" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">Brouillon</text>
+<line x1="99" y1="77" x2="289" y2="77" stroke="#475569" stroke-width="0.7"/>
+<text x="194.0" y="90" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">Affectations &amp; effectifs_attendus saisis</text>
+<line x1="289" y1="78" x2="390" y2="78" stroke="#166534" stroke-width="1.4" marker-end="url(#arr-solid-green)"/>
+<rect x="290.1" y="61.6" width="99.7" height="11.4" rx="2.5" fill="#F0FDF4" opacity="0.96"/><text x="340" y="70" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="6.9" font-weight="700">ouvrir() [génère jetons]</text>
+<rect x="393" y="55" width="180" height="46" rx="10" fill="#DCFCE7" stroke="#166534" stroke-width="1.4"/>
+<text x="483.0" y="71" text-anchor="middle" fill="#14532D" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">Ouverte</text>
+<line x1="393" y1="77" x2="573" y2="77" stroke="#166534" stroke-width="0.7"/>
+<text x="483.0" y="90" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">Collecte /evaluer (jetons actifs)</text>
+<line x1="573" y1="78" x2="686" y2="78" stroke="#7F1D1D" stroke-width="1.4" marker-end="url(#arr-solid-red)"/>
+<rect x="576.3" y="61.6" width="107.5" height="11.4" rx="2.5" fill="#F0FDF4" opacity="0.96"/><text x="630" y="70" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="6.9" font-weight="700">cloturer() [expire jetons]</text>
+<rect x="689" y="55" width="174" height="46" rx="10" fill="#FEE2E2" stroke="#7F1D1D" stroke-width="1.4"/>
+<text x="776.0" y="71" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">Clôturée</text>
+<line x1="689" y1="77" x2="863" y2="77" stroke="#7F1D1D" stroke-width="0.7"/>
+<text x="776.0" y="90" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">Jetons brûlés · Synthèses CAMES</text>
+<line x1="863" y1="78" x2="907" y2="78" stroke="#1E293B" stroke-width="1.3" marker-end="url(#arr-solid)"/>
+<circle cx="920" cy="78" r="11" fill="none" stroke="#1E293B" stroke-width="1.6"/>
+<circle cx="920" cy="78" r="6" fill="#1E293B"/>
+<rect x="14" y="148" width="952" height="122" rx="8" fill="#FDF2F2" stroke="#FECACA" stroke-width="1.2"/>
+<text x="26" y="165" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="9.0" font-weight="700">B. Diagramme d'États-Transitions — Cycle de vie d'une SyntheseCames (Note 139.2025 &amp; Q18)</text>
+<circle cx="50" cy="216" r="9" fill="#7F1D1D"/>
+<line x1="59" y1="216" x2="96" y2="216" stroke="#7F1D1D" stroke-width="1.3" marker-end="url(#arr-solid-red)"/>
+<rect x="99" y="193" width="184" height="46" rx="10" fill="#FFFFFF" stroke="#7F1D1D" stroke-width="1.4"/>
+<text x="191.0" y="209" text-anchor="middle" fill="#0F172A" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">Brouillon</text>
+<line x1="99" y1="215" x2="283" y2="215" stroke="#7F1D1D" stroke-width="0.7"/>
+<text x="191.0" y="228" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">3 encadrés saisis (N &gt;= 5)</text>
+<line x1="283" y1="216" x2="390" y2="216" stroke="#7F1D1D" stroke-width="1.4" marker-end="url(#arr-solid-red)"/>
+<rect x="286.1" y="199.6" width="99.7" height="11.4" rx="2.5" fill="#FDF2F2" opacity="0.96"/><text x="336" y="208" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="6.9" font-weight="700">valider() [5 garde-fous]</text>
+<rect x="393" y="193" width="184" height="46" rx="10" fill="#FEE2E2" stroke="#7F1D1D" stroke-width="1.4"/>
+<text x="485.0" y="209" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">Validée (PDF scellé)</text>
+<line x1="393" y1="215" x2="577" y2="215" stroke="#7F1D1D" stroke-width="0.7"/>
+<text x="485.0" y="228" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">Double sign. + SHA-256</text>
+<line x1="577" y1="216" x2="686" y2="216" stroke="#1E293B" stroke-width="1.4" marker-end="url(#arr-solid)"/>
+<rect x="587.9" y="199.6" width="88.1" height="11.4" rx="2.5" fill="#FDF2F2" opacity="0.96"/><text x="632" y="208" text-anchor="middle" fill="#1E293B" font-family="Segoe UI, Arial, sans-serif" font-size="6.9" font-weight="700">remettreEnEntretien()</text>
+<rect x="689" y="193" width="174" height="46" rx="10" fill="#F1F5F9" stroke="#1E293B" stroke-width="1.4"/>
+<text x="776.0" y="209" text-anchor="middle" fill="#0F172A" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">Remise en entretien</text>
+<line x1="689" y1="215" x2="863" y2="215" stroke="#1E293B" stroke-width="0.7"/>
+<text x="776.0" y="228" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">Archive 5 ans (Q18)</text>
+<line x1="863" y1="216" x2="907" y2="216" stroke="#1E293B" stroke-width="1.3" marker-end="url(#arr-solid)"/>
+<circle cx="920" cy="216" r="11" fill="none" stroke="#1E293B" stroke-width="1.6"/>
+<circle cx="920" cy="216" r="6" fill="#1E293B"/>
+<rect x="14" y="286" width="952" height="214" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="26" y="303" fill="#1E293B" font-family="Segoe UI, Arial, sans-serif" font-size="9.0" font-weight="700">C. Diagramme d'Activité — Parcours d'Évaluation Anonyme sur /evaluer (Jeton jetable / QR)</text>
+<circle cx="44" cy="378" r="9" fill="#1E293B"/>
+<line x1="53" y1="378" x2="80" y2="378" stroke="#1E293B" stroke-width="1.3" marker-end="url(#arr-solid)"/>
+<rect x="83" y="357" width="134" height="42" rx="10" fill="#F0FDF4" stroke="#166534" stroke-width="1.4"/>
+<text x="150.0" y="373" text-anchor="middle" fill="#14532D" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">Saisie Jeton</text>
+<line x1="83" y1="379" x2="217" y2="379" stroke="#166534" stroke-width="0.7"/>
+<text x="150.0" y="392" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">Code 8 car. ou Scan QR</text>
+<line x1="217" y1="378" x2="246" y2="378" stroke="#1E293B" stroke-width="1.3" marker-end="url(#arr-solid)"/>
+<polygon points="280,350 314,378 280,406 246,378" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
+<text x="280" y="376" text-anchor="middle" fill="#92400E" font-family="Segoe UI, Arial, sans-serif" font-size="6.6" font-weight="700">Volet non</text>
+<text x="280" y="385" text-anchor="middle" fill="#92400E" font-family="Segoe UI, Arial, sans-serif" font-size="6.6" font-weight="700">émargé ?</text>
+<path d="M 280 350 L 280 334 L 336 334" fill="none" stroke="#166534" stroke-width="1.3" marker-end="url(#arr-solid-green)"/>
+<rect x="288.4" y="319.7" width="41.3" height="11.3" rx="2.5" fill="#F8FAFC" opacity="0.96"/><text x="309" y="328" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="6.8" font-weight="700">[Volet A]</text>
+<rect x="339" y="315" width="166" height="38" rx="10" fill="#FFFFFF" stroke="#166534" stroke-width="1.4"/>
+<text x="422.0" y="331" text-anchor="middle" fill="#0F172A" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">26+3 CAMES + 2 ITER</text>
+<line x1="339" y1="337" x2="505" y2="337" stroke="#166534" stroke-width="0.7"/>
+<text x="422.0" y="350" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">Échelle 4 niv. + Sans objet</text>
+<line x1="505" y1="334" x2="536" y2="334" stroke="#166534" stroke-width="1.3" marker-end="url(#arr-solid-green)"/>
+<polygon points="560,312 584,334 560,356 536,334" fill="#FFFBEB" stroke="#B45309" stroke-width="1.3"/>
+<text x="560" y="337" text-anchor="middle" fill="#92400E" font-family="Segoe UI, Arial, sans-serif" font-size="6.8" font-weight="700">TP ?</text>
+<line x1="584" y1="334" x2="620" y2="334" stroke="#166534" stroke-width="1.3" marker-end="url(#arr-solid-green)"/>
+<rect x="589.4" y="319.0" width="25.2" height="11.0" rx="2.5" fill="#F8FAFC" opacity="0.96"/><text x="602" y="327" text-anchor="middle" fill="#166534" font-family="Segoe UI, Arial, sans-serif" font-size="6.5" font-weight="700">[oui]</text>
+<rect x="623" y="315" width="114" height="38" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+<text x="680.0" y="331" text-anchor="middle" fill="#0F766E" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">+ 3 items TP</text>
+<line x1="623" y1="337" x2="737" y2="337" stroke="#0F766E" stroke-width="0.7"/>
+<text x="680.0" y="350" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">ITER-TP-01..03</text>
+<path d="M 560 356 L 560 372 L 758 372 L 758 352" fill="none" stroke="#64748B" stroke-width="1.1" marker-end="url(#arr-solid)"/>
+<rect x="625.6" y="361.0" width="68.9" height="11.0" rx="2.5" fill="#F8FAFC" opacity="0.96"/><text x="660" y="369" text-anchor="middle" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="6.5" font-weight="700">[has_tp == false]</text>
+<line x1="737" y1="334" x2="754" y2="334" stroke="#166534" stroke-width="1.3" marker-end="url(#arr-solid-green)"/>
+<path d="M 280 406 L 280 434 L 380 434" fill="none" stroke="#1D4ED8" stroke-width="1.3" marker-end="url(#arr-solid-blue)"/>
+<rect x="289.5" y="419.9" width="80.9" height="11.1" rx="2.5" fill="#F8FAFC" opacity="0.96"/><text x="330" y="428" text-anchor="middle" fill="#1D4ED8" font-family="Segoe UI, Arial, sans-serif" font-size="6.6" font-weight="700">[Volet B · 1×/jeton]</text>
+<rect x="383" y="415" width="250" height="38" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+<text x="508.0" y="431" text-anchor="middle" fill="#1E3A8A" font-family="Segoe UI, Arial, sans-serif" font-size="8.4" font-weight="700">Organisation &amp; Infrastructures</text>
+<line x1="383" y1="437" x2="633" y2="437" stroke="#1D4ED8" stroke-width="0.7"/>
+<text x="508.0" y="450" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.0">14 fermées + 2 ouvertes (Campus Marcory)</text>
+<path d="M 633 434 L 758 434 L 758 402" fill="none" stroke="#1D4ED8" stroke-width="1.3" marker-end="url(#arr-solid-blue)"/>
+<rect x="756" y="346" width="140" height="48" rx="8" fill="#FEE2E2" stroke="#7F1D1D" stroke-width="1.5"/>
+<text x="826" y="363" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="7.9" font-weight="700">Soumettre</text>
+<text x="826" y="375" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="6.7">DB::transaction()</text>
+<text x="826" y="386" text-anchor="middle" fill="#7F1D1D" font-family="Segoe UI, Arial, sans-serif" font-size="6.4">+ brûler jeton si complet</text>
+<line x1="896" y1="370" x2="917" y2="370" stroke="#1E293B" stroke-width="1.3" marker-end="url(#arr-solid)"/>
+<circle cx="930" cy="370" r="11" fill="none" stroke="#1E293B" stroke-width="1.6"/>
+<circle cx="930" cy="370" r="6" fill="#1E293B"/>
+<text x="490" y="482" text-anchor="middle" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="7.5" font-style="italic">Sauvegarde brouillon continue dans localStorage — purgée automatiquement dès COMMIT de l'urne anonyme (aucun compte ni matricule requis).</text>
+</svg>

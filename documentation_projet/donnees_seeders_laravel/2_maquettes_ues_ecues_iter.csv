@@ -1,0 +1,64 @@
+annee_academique,niveau,semestre,filiere_code,code_ue,intitule_ue,code_ecue,intitule_ecue,credits_cect,vh_cm,vh_td,vh_tp,has_tp,source_donnee
+2026-2027,L1,S1,TC_L1,STMU11,Mathématiques Générales 1 : Algèbre et Analyse,STMU111,Algèbre et Trigonométrie,3,20,15,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STMU11,Mathématiques Générales 1 : Algèbre et Analyse,STMU112,Fondamentaux d'analyse,3,20,15,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STMU12,Physique Fondamentale 1 : Mécanique et Électrocinétique,STMU121,Mécanique 1,3,20,15,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STMU12,Physique Fondamentale 1 : Mécanique et Électrocinétique,STMU122,Électrocinétique,3,18,10,10,1,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STIT13,"Fondements Informatique, Numération et Électronique",STIT131,Algorithme et Programmation 1,3,18,10,12,1,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STIT13,"Fondements Informatique, Numération et Électronique",STIT132,Numération et codage de l'information,2,16,12,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STIT13,"Fondements Informatique, Numération et Électronique",STIT133,Fonctions et composants de l'électronique,3,18,8,12,1,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STRE14,Histoire des Sciences et Structure de la Matière,STRE141,Histoire des sciences,2,18,6,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STRE14,Histoire des Sciences et Structure de la Matière,STRE142,Structure de la matière,2,18,8,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STLA15,Langues et Techniques d'Expression 1,STLA151,Anglais scientifique 1,2,14,12,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STLA15,Langues et Techniques d'Expression 1,STLA152,Technique d'expression française écrite et orale (TEFEO),2,14,12,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STCU16,Économie et Gestion des Organisations,STCU161,Économie et gestion des organisations,2,18,8,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STPR17,Projet Professionnel et Méthodologie Universitaire,STPR171,Projet personnalisé professionnel,1,10,10,0,0,EDT 2026-2027
+2026-2027,L1,S1,TC_L1,STPR17,Projet Professionnel et Méthodologie Universitaire,STPR172,Techniques et outils pour le travail universitaire,1,10,10,0,0,EDT 2026-2027
+2026-2027,L1,S2,TC_L1,STIT21,Algorithmique et Programmation 2,STIT211,Algo et Programmation C (Niveau 2),3,18,10,12,1,FOAD utt.groupeloko.online
+2026-2027,L1,S2,TC_L1,STLA26,Langues Vivantes 2,STLA261,Anglais 2,2,14,12,0,0,FOAD utt.groupeloko.online
+2026-2027,L2,S3,TC,STIT31,"Langages, Architecture Machine et Systèmes d'Exploitation",STIT311,Théories des langages,3,20,12,0,0,EDT 2026-2027
+2026-2027,L2,S3,TC,STIT31,"Langages, Architecture Machine et Systèmes d'Exploitation",STIT312,Initiation au langage machine,3,18,8,12,1,EDT 2026-2027
+2026-2027,L2,S3,TC,STIT31,"Langages, Architecture Machine et Systèmes d'Exploitation",STIT313,Systèmes d'exploitation,3,18,8,12,1,EDT 2026-2027
+2026-2027,L2,S3,TC,STIT32,Électronique des Communications et Réseaux,STIT321,Électronique des communications,3,18,8,12,1,EDT 2026-2027
+2026-2027,L2,S3,TC,STIT32,Électronique des Communications et Réseaux,STIT322,Concepts généraux des réseaux,3,18,8,12,1,EDT 2026-2027
+2026-2027,L2,S3,TC,STIT32,Électronique des Communications et Réseaux,STIT323,Électronique numérique,3,18,8,12,1,FOAD utt.groupeloko.online
+2026-2027,L2,S3,TC,STIT33,Programmation Logicielle et Développement Web,STIT331,Programmation impérative et développement logiciel,3,18,8,14,1,EDT 2026-2027
+2026-2027,L2,S3,TC,STIT33,Programmation Logicielle et Développement Web,STIT332,Programmation web,3,16,8,14,1,EDT 2026-2027
+2026-2027,L2,S3,I,STII34,Ingénierie des Systèmes d'Information,STII341,Analyse de gestion Merise,3,20,14,0,0,EDT 2026-2027
+2026-2027,L2,S3,I,STII34,Ingénierie des Systèmes d'Information,STII342,Modélisation de système d'information (UML),3,20,14,0,0,EDT 2026-2027
+2026-2027,L2,S3,TC,STLA35,Communication Professionnelle et Anglais 3,STLA351,Communication écrite et orale,2,14,10,0,0,EDT 2026-2027
+2026-2027,L2,S3,TC,STLA35,Communication Professionnelle et Anglais 3,STLA352,Compréhension,2,14,10,0,0,EDT 2026-2027
+2026-2027,L2,S3,TC,STCU36,Techniques d'Expression Orale et Écrite 3,STCU361,Technique d'expression orale,2,14,10,0,0,EDT 2026-2027
+2026-2027,L2,S3,TC,STCU36,Techniques d'Expression Orale et Écrite 3,STCU362,Technique d'expression écrite,2,14,10,0,0,EDT 2026-2027
+2026-2027,L2,S4,TC,STIT42,Systèmes et Transmissions Numériques,STIT421,Fonctions transmissions,3,18,8,12,1,FOAD utt.groupeloko.online
+2026-2027,L2,S4,TC,STIT42,Systèmes et Transmissions Numériques,STIT422,Transmissions numériques,3,18,8,12,1,FOAD utt.groupeloko.online
+2026-2027,L2,S4,TC,STIT43,Réseaux Locaux et Administration Système,STIT431,Réseaux locaux,3,16,8,14,1,FOAD utt.groupeloko.online
+2026-2027,L2,S4,TC,STIT43,Réseaux Locaux et Administration Système,STIT432,Administration des S.E. Réseaux,3,16,8,14,1,FOAD utt.groupeloko.online
+2026-2027,L3,S5,TC,STIT51,Mathématiques de l'information,STIT511,Théorie des graphes,3,20,14,0,0,EDT 2026-2027 + FOAD
+2026-2027,L3,S5,TC,STIT51,Mathématiques de l'information,STIT512,Probabilités et statistiques,3,20,14,0,0,EDT 2026-2027 + FOAD
+2026-2027,L3,S5,TC,STIT52,Management de Projet et Assurance Qualité,STIT521,Gestion de projet,2,18,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,TC,STIT52,Management de Projet et Assurance Qualité,STIT522,Gestion de la qualité,2,18,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,TC,STLA57,Communication Professionnelle et Anglais 5,STLA571,Communication écrite et orale 3,2,14,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,TC,STLA57,Communication Professionnelle et Anglais 5,STLA572,Compréhension 3,2,14,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,TC,STCU58,Entrepreneuriat et Montage de Projet,STCU582,Montage et gestion de projet entrepreneuriat,2,18,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,I,STII53,"Bases, Frameworks et Pratique Logicielle",STII531,Base et Frameworks,3,18,6,16,1,EDT 2026-2027
+2026-2027,L3,S5,I,STII53,"Bases, Frameworks et Pratique Logicielle",STII532,Projet et pratique,3,12,6,22,1,EDT 2026-2027
+2026-2027,L3,S5,I,STII56,Méthodologies et Cycles de Développement Logiciel,STII561,"Méthodes, modèle et cycles de développement",3,20,12,0,0,EDT 2026-2027 (corrigé STII61)
+2026-2027,L3,S5,I,STII51,Programmation Web avancée,STII511,Programmation Web Dynamique,3,16,6,16,1,FOAD utt.groupeloko.online
+2026-2027,L3,S5,I,STII52,Modélisation des systèmes d'information,STII521,Modélisation des systèmes d'information,3,20,12,0,0,FOAD utt.groupeloko.online
+2026-2027,L3,S5,I,STII54,Éléments de Génie logiciel et Intelligence Artificielle,STII541,Introduction à l'Intelligence artificielle,3,18,8,12,1,FOAD utt.groupeloko.online
+2026-2027,L3,S5,I,STPR51,Projets Tutorés en Entreprise,STPR511,Projets Tutorés dans l'entreprise,3,10,0,30,0,FOAD utt.groupeloko.online
+2026-2027,L3,S5,IMT,STIM51,Programmation des systèmes et réseaux,STIM511,Programmation des systèmes et réseaux,3,18,8,14,1,EDT 2026-2027 + FOAD
+2026-2027,L3,S5,IMT,STIM53,"Modélisation Physique, Mesures et Propagation",STIM531,Modèles et lois physiques,3,20,12,0,0,EDT 2026-2027
+2026-2027,L3,S5,IMT,STIM53,"Modélisation Physique, Mesures et Propagation",STIM532,Application et mesure,3,14,6,16,1,EDT 2026-2027
+2026-2027,L3,S5,IMT,STIM55,Principes et Technologies Télécoms et Microélectronique,STIM551,Principe et technologie,3,18,8,12,1,EDT 2026-2027
+2026-2027,L3,S5,IMT,STIM52,"Téléphonie, RNIS",STIM521,"Téléphonie, RNIS",2,18,10,0,0,FOAD utt.groupeloko.online
+2026-2027,L3,S5,IMT,STIM56,Électronique des transmissions,STIM561,Électronique des transmissions,3,16,8,12,1,FOAD utt.groupeloko.online
+2026-2027,L3,S5,IMT,STMU52,Optique et Propagation,STMU521,Fibres optiques,2,14,6,10,1,FOAD utt.groupeloko.online
+2026-2027,L3,S5,EEA,STEA53,Automatique des Systèmes Continus,STEA531,Systèmes continus,3,20,14,0,0,EDT 2026-2027
+2026-2027,L3,S5,EEA,STEA53,Automatique des Systèmes Continus,STEA532,Simulation et applications,3,14,6,16,1,EDT 2026-2027
+2026-2027,L3,S5,EEA,STEA54,Modélisation Scientifique et Simulation MATLAB,STEA541,Modélisation et calculs scientifiques,3,16,8,14,1,EDT 2026-2027
+2026-2027,L3,S5,EEA,STEA54,Modélisation Scientifique et Simulation MATLAB,STEA542,Simulations et projets,3,12,6,20,1,EDT 2026-2027 (corrigé STE542)
+2026-2027,L3,S5,EEA,STEA56,Modélisation et Analyse des Systèmes Électriques,STEA561,Modélisation et analyse,3,20,12,0,0,EDT 2026-2027
+2026-2027,L3,S5,EEA,STEA51,Physique des semi-conducteurs,STEA511,Physique des semi-conducteurs,2,18,10,0,0,FOAD utt.groupeloko.online
+2026-2027,L3,S5,EEA,STEA55,Outils électriques pour l'E.E.A,STEA551,Composants et instruments,2,14,6,12,1,FOAD utt.groupeloko.online
+2026-2027,L3,S5,EEA,STEA55,Outils électriques pour l'E.E.A,STEA552,Applications pratiques,2,10,4,16,1,FOAD utt.groupeloko.online

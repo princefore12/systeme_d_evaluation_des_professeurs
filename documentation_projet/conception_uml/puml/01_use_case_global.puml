@@ -1,0 +1,80 @@
+@startuml 01_use_case_global
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+
+title Diagramme de Cas d'Utilisation Global — UTT-LOKO / Département ITER (Cadrage M. CAMARA)
+
+actor "Directeur ITER\n(direction_iter)\nM. GNENESSIO ROBERT" as Directeur #FDF2F2;line:7F1D1D
+actor "Évaluateur Désigné\n/ Resp. Filière (I, IMT, EEA)" as Evaluateur #FDF2F2;line:7F1D1D
+actor "CIAQ (RIAQ)\n(ciaq)" as CIAQ #F1F5F9;line:1E293B
+actor "Admin Scolarité\n(admin_scolarite)" as Admin #EFF6FF;line:1D4ED8
+actor "Étudiant Répondant\n(Jeton jetable / QR)\nSans compte" as Etudiant #F0FDF4;line:166534
+
+rectangle "Système Web d'Évaluation des Enseignements — UTT-LOKO (ITER)" {
+  package "1. Pilotage Direction ITER, Fiches de Séquence, CAMES & CIAQ" {
+    usecase "UC1 : Gérer campagnes & effectifs\nattendus (Q4 · Permanents Q27)" as UC1
+    usecase "UC2 : Contrôler fiches de séquence\ndéposées (champs, notions, heures)" as UC2
+    usecase "UC3 : Enregistrer lettre de désignation\n(Note CAMES 139.2025)" as UC3
+    usecase "UC4 : Consulter résultats croisés\n(retours cours & fiche séquence)" as UC4
+    usecase "UC4a : Appliquer k-anonymat\n(N >= 5) & plafond N <= 50" as UC4a
+    usecase "UC5 : Générer PDF Fiche Synthèse\nCAMES (remise entretien Q18)" as UC5
+    usecase "UC5a : Vérifier 5 garde-fous CAMES\n& sceller SHA-256" as UC5a
+    usecase "UC6 : Suivre participation\nen temps réel (seuil 35 %)" as UC6
+    usecase "UC7 : Rédiger les 3 encadrés\n& engagement éthique CAMES" as UC7
+    usecase "UC8 : Piloter plans d'action PDCA\n(Preuve DGQE C.1.4.6.5)" as UC8
+    usecase "UC9 : Exporter Rapport Filière CIAQ\n(PDF) & Excel anonymisé" as UC9
+  }
+
+  package "2. Administration Scolarité (Référentiel 2026-2027, Q8 & Jetons)" {
+    usecase "UC10 : Gérer le référentiel ITER\n(Classes, Salles, UE/ECUE, Profs)" as UC10
+    usecase "UC11 : Importer les 4 CSV / Excel\nScolarité (Q8 — sans étudiants)" as UC11
+    usecase "UC12 : Générer & imprimer coupons\nPDF/QR de jetons jetables" as UC12
+    usecase "UC13 : Consulter journal technique\naudit_logs (Art. 41)" as UC13
+  }
+
+  package "3. Collecte Anonyme par Jeton Jetable (/evaluer — Sans compte ni matricule)" {
+    usecase "UC14 : Saisir jeton & évaluer la qualité\nd'un enseignement reçu (Volet A)" as UC14
+    usecase "UC14a : Émarger jeton (ZÉRO FK urne)\n& brûler si épuisé" as UC14a
+    usecase "UC14b : Compléter le bloc TP\n(has_tp == true)" as UC14b
+    usecase "UC15 : Évaluer Org. & Infra.\n(Volet B — 1 fois par jeton)" as UC15
+  }
+
+  note bottom of UC5
+    Cadrage M. CAMARA & Q18, Q19 (JAMAIS), Q20 (NON) :
+    On évalue l'ENSEIGNEMENT (jamais la personne de l'enseignant)
+    via 2 regards : retours anonymes + fiches de séquence.
+  end note
+}
+
+Directeur --> UC1
+Directeur --> UC2
+Directeur --> UC3
+Directeur --> UC4
+Directeur --> UC5
+Directeur --> UC8
+UC4 ..> UC4a : <<include>>
+UC5 ..> UC5a : <<include>>
+
+Evaluateur --> UC2
+Evaluateur --> UC4
+Evaluateur --> UC6
+Evaluateur --> UC7
+
+CIAQ --> UC4
+CIAQ --> UC8
+CIAQ --> UC9
+
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+Admin ..> UC2 : (saisie dépôt / scan)
+
+Etudiant --> UC14
+Etudiant --> UC15
+UC14 ..> UC14a : <<include>>
+UC15 ..> UC14a : <<include>>
+UC14b ..> UC14 : <<extend>>
+@enduml

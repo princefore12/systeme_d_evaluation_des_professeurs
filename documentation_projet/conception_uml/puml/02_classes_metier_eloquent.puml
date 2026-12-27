@@ -1,0 +1,200 @@
+@startuml 02_classes_metier_eloquent
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+title Diagramme de Classes Métier UML 2.5 — 21 Modèles Eloquent + 2 Pivots = 23 Tables SQL
+
+package "Académique ITER (9)" {
+  class Departement {
+    -id : bigint
+    -code : string {UQ}
+    -intitule : string
+    -directeur_nom : string
+    -directeur_titre : string
+  }
+  class AnneeAcademique {
+    -id : bigint
+    -libelle : string {UQ}
+    -date_debut : date
+    -date_fin : date
+    -is_courante : bool
+  }
+  class Filiere {
+    -id : bigint
+    -code : string
+    -intitule : string
+    -niveau_entree : enum(L1, L2)
+  }
+  class Classe {
+    -id : bigint
+    -code : string
+    -niveau : enum(L1, L2, L3)
+  }
+  class Salle <<CSV 2026-2027>> {
+    -id : bigint
+    -code : string {UQ}
+    -intitule : string
+    -batiment_ou_zone : string
+  }
+  class Ue {
+    -id : bigint
+    -code : string(6)
+    -semestre : string
+    -credits_cect : tinyint?
+  }
+  class Ecue {
+    -id : bigint
+    -code : string(7)
+    -vh_cm : smallint
+    -vh_td : smallint
+    -vh_tp : smallint
+    -has_tp : bool
+    -source_donnee : string?
+  }
+  class Enseignant <<Entity sans login Q19>> {
+    -id : bigint
+    -matricule_interne : string {UQ}
+    -nom : string
+    -prenoms : string?
+    -nom_affiche_edt : string
+    -statut : enum(permanent, vacataire, associe)
+    -grade_cames : string?
+    -cts_cames : string?
+    +isPermanentCames() : bool
+  }
+  class Affectation <<Pivot N:M Q6>> {
+    -id : bigint
+    -semestre : string
+    -enseignant_id : bigint?
+    -salle_id : bigint?
+    -creneau_edt : string?
+    -contexte_notes : text?
+  }
+}
+
+package "Campagnes & Jetons Jetables (3 + 2 pivots)" {
+  class Campagne {
+    -id : bigint
+    -titre : string
+    -cible_enseignants : enum(tous, permanents_uniquement)
+    -statut : enum(brouillon, ouverte, cloturee)
+    -seuil_k_anonymat : tinyint = 5
+    -plafond_echantillon_cames : tinyint = 50
+    +ouvrir() : void
+    +cloturer() : void
+  }
+  class JetonEvaluation <<Pass jetable>> {
+    -id : bigint
+    -token_hash : char(64)
+    -is_epuise : bool
+    -epuise_date : date?
+    +verifierEtBruler() : void
+  }
+  class EmargementJeton {
+    -id : bigint
+    -type_volet : enum(ecue, semestriel)
+    -emarge_date : date
+  }
+}
+
+package "Urne Anonyme ARTCI (3 — Zéro FK identité)" {
+  class Question {
+    -id : bigint
+    -code : string {UQ}
+    -volet : enum
+    -inclure_fiche_synthese_cames : bool
+    -type_reponse : enum
+    -requiert_tp : bool
+  }
+  class SoumissionAnonyme {
+    -id : bigint
+    -uuid : char(36) {UQ}
+    -type_volet : enum(ecue, semestriel)
+    -submitted_date : date
+    -suspect_uniforme : bool
+  }
+  class ReponseDetail {
+    -id : bigint
+    -valeur_numerique : tinyint?
+    -valeur_texte : text?
+    -masquer_impression : bool
+  }
+}
+
+package "Gouvernance CAMES, Fiches Séq., RBAC & PDCA (6)" {
+  class User <<Authenticatable Back-Office>> {
+    -id : bigint
+    -username : string {UQ}
+    -role : enum
+    -enseignant_lie_id : bigint?
+    +canEvaluate(aff) : bool
+  }
+  class DesignationEvaluateur <<Note 139.2025>> {
+    -id : bigint
+    -reference_lettre : string
+    -date_signature_lettre : date
+    -autorite_signataire : string
+    +estAnterieureA(date) : bool
+  }
+  class FicheSequence <<Contrôle Direction ITER>> {
+    -id : bigint
+    -statut_depot : enum(non, retard, a_temps)
+    -qualite_remplissage : enum
+    -vh_prevu_total : smallint
+    -vh_realise_total : smallint
+    -couverture_notions : enum
+    -observations_direction : text?
+    +estConforme() : bool
+  }
+  class SyntheseCames {
+    -id : bigint
+    -evaluateur_pedagogique_nom : string
+    -effectif_echantillon_retenu : smallint
+    -code_ethique_cames_accepte : bool
+    -date_fiche_synthese : date
+    -pdf_sha256 : char(64)?
+    +validerReglesCames() : bool
+  }
+  class PlanActionPdca <<C.1.4.6.5>> {
+    -id : bigint
+    -axe_concerne : enum
+    -constat : text
+    -action_decidee : text
+    -statut : enum
+  }
+  class AuditLog <<Art. 41 Loi 2013-450>> {
+    -id : bigint
+    -action : string
+    -details_json : json
+    -ip_admin : string?
+  }
+}
+
+Departement "1" -- "1..*" Filiere
+Filiere "1" -- "0..*" Classe
+Filiere "1" -- "0..*" Ue
+AnneeAcademique "1" -- "0..*" Classe
+Ue "1" *-- "1..*" Ecue
+Ecue "1" -- "0..*" Affectation
+Classe "1" -- "0..*" Affectation
+AnneeAcademique "1" -- "0..*" Affectation
+Enseignant "0..1" -- "0..*" Affectation
+Salle "0..1" -- "0..*" Affectation
+Salle "0..1" -- "0..*" PlanActionPdca
+
+Campagne "0..*" -- "0..*" Classe : campagne_classes (effectif_attendu)
+Campagne "0..*" -- "0..*" Affectation : campagne_affectations
+Campagne "1" *-- "0..*" JetonEvaluation
+JetonEvaluation "1" *-- "0..*" EmargementJeton
+
+' ZÉRO association entre JetonEvaluation/EmargementJeton et SoumissionAnonyme (ARTCI)
+SoumissionAnonyme "1" *-- "1..*" ReponseDetail
+Question "1" -- "0..*" ReponseDetail
+
+Affectation "1" -- "0..1" FicheSequence
+User "0..1" -- "0..*" FicheSequence
+User "1" -- "0..*" DesignationEvaluateur
+DesignationEvaluateur "1" -- "0..*" SyntheseCames
+Affectation "1" -- "0..*" SyntheseCames
+Campagne "1" -- "0..*" PlanActionPdca
+User "0..1" -- "0..*" AuditLog
+@enduml
