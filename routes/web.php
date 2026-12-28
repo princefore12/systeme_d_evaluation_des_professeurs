@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\FicheSequenceController;
 use App\Http\Controllers\Admin\PlanActionPdcaController;
 use App\Http\Controllers\Admin\ReferentielController;
 use App\Http\Controllers\Admin\ResultatsController;
+use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\ScolariteImportController;
 use App\Http\Controllers\Admin\SyntheseCamesController;
 use App\Http\Controllers\AuthController;
@@ -59,6 +61,36 @@ Route::prefix('admin')
         Route::get('/', [DashboardController::class, 'index'])
             ->middleware('role:admin_scolarite,direction_iter,evaluateur_responsable,ciaq')
             ->name('dashboard');
+                    // -------------------------------------------------------------------
+        // M2-1 : PROFIL ET GESTION DES COMPTES UTILISATEURS
+        // -------------------------------------------------------------------
+
+        // Profil personnel : accessible aux quatre rôles
+        Route::get('/profil', [ProfileController::class, 'edit'])
+            ->middleware('role:admin_scolarite,direction_iter,evaluateur_responsable,ciaq')
+            ->name('profil.edit');
+
+        Route::put('/profil/mot-de-passe', [ProfileController::class, 'updatePassword'])
+            ->middleware('role:admin_scolarite,direction_iter,evaluateur_responsable,ciaq')
+            ->name('profil.password');
+
+        // Gestion des utilisateurs : direction ITER uniquement
+        Route::middleware('role:direction_iter')->group(function (): void {
+            Route::get('/utilisateurs', [UserManagementController::class, 'index'])
+                ->name('users.index');
+
+            Route::post('/utilisateurs', [UserManagementController::class, 'store'])
+                ->name('users.store');
+
+            Route::patch('/utilisateurs/{user}', [UserManagementController::class, 'update'])
+                ->name('users.update');
+
+            Route::post('/utilisateurs/{user}/toggle-actif', [UserManagementController::class, 'toggle'])
+                ->name('users.toggle');
+
+            Route::post('/utilisateurs/{user}/reset-password', [UserManagementController::class, 'resetPassword'])
+                ->name('users.reset-password');
+        });
 
         // Référentiel & Imports CSV/XLSX (Q8) — admin_scolarite & direction_iter
         Route::middleware('role:admin_scolarite,direction_iter')->group(function (): void {
