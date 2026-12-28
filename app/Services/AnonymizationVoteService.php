@@ -96,9 +96,15 @@ class AnonymizationVoteService
     public function verifierJeton(string $rawCode): array
     {
         $normalized = $this->normalizeCode($rawCode);
-        if (strlen($normalized) < 6) {
+        if (strlen($normalized) < 8) {
             throw ValidationException::withMessages([
-                'code' => 'Le code de coupon saisi est invalide.',
+                'code' => 'Le code saisi est incomplet. Un coupon ITER comporte 8 caractères (ex. ABCD-2345).',
+            ]);
+        }
+
+        if (strlen($normalized) > 8) {
+            throw ValidationException::withMessages([
+                'code' => 'Le code saisi dépasse la limite de 8 caractères (format attendu : ABCD-2345).',
             ]);
         }
 

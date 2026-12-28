@@ -128,4 +128,52 @@ class AnonymousTokenVoteTest extends TestCase
         $this->expectException(ValidationException::class);
         $service->verifierJeton($code);
     }
+
+    public function test_invalid_coupon_never_redirects_to_login_or_admin_and_supports_json_error_card(): void
+    {
+        $auditBefore = AuditLog::count();
+
+        // Simuler un onglet /login visité juste avant dans la même session (no-referrer supprime Referer)
+        $this->get('/login')->assertOk();
+
+        // Requête HTML classique sans Referer -> doit revenir EXCLUSIVEMENT sur /evaluer
+        $this->post('/evaluer/verifier', ['code' => 'FAUX-9999'])
+            ->assertRedirect(route('evaluer.index'))
+            ->assertSessionHasErrors('code');
+
+        // Requête JSON (carte d'erreur animée sans rechargement) -> 422 structuré
+        $this->postJson('/evaluer/verifier', ['code' => 'FAUX-9999'])
+            ->assertStatus(422)
+            ->assertJson([
+                'ok' => false,
+                'title' => 'Coupon introuvable',
+            ])
+            ->assertJsonStructure(['ok', 'title', 'message', 'errors' => ['code']]);
+
+        // Vérifier que le champ HTML limite strictement la saisie à XXXX-XXXX (9 caractères avec tiret)
+        // et qu'aucun lien vers l'espace d'administration n'apparaît sur /evaluer
+        $this->get('/evaluer')
+            ->assertOk()
+            ->assertSee('maxlength="9"', false)
+            ->assertDontSee('Espace Pilotage')
+            ->assertDontSee(route('login'), false);
+
+        // Code trop court -> 422 structuré
+        $this->postJson('/evaluer/verifier', ['code' => 'AB'])
+            ->assertStatus(422)
+            ->assertJson([
+                'ok' => false,
+                'title' => 'Code de coupon incomplet',
+            ]);
+
+        // Code dépassant 8 caractères alphanumériques -> 422 structuré
+        $this->postJson('/evaluer/verifier', ['code' => 'FRGFDGFHGHGHGH'])
+            ->assertStatus(422)
+            ->assertJson([
+                'ok' => false,
+                'title' => 'Code de coupon trop long',
+            ]);
+
+        $this->assertSame($auditBefore, AuditLog::count(), 'Aucune trace audit_logs sur tentative /evaluer/*.');
+    }
 }

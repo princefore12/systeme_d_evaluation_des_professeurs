@@ -6,10 +6,11 @@
 @source '../**/*.js';
 
 @theme {
-    /* Palette institutionnelle UTT-LOKO / ITER (Token-First) */
+    /* Palette institutionnelle UTT-LOKO / ITER Premium (Token-First) */
     --color-primary: #7F1D1D;
-    --color-primary-hover: #991B1B;
-    --color-primary-muted: #FDF2F2;
+    --color-primary-hover: #651515;
+    --color-primary-active: #4C0F0F;
+    --color-primary-muted: #FEF2F2;
     --color-primary-border: #FECACA;
     --color-primary-foreground: #FFFFFF;
 
@@ -17,15 +18,34 @@
     --color-secondary-hover: #334155;
     --color-secondary-foreground: #FFFFFF;
 
-    --color-background: #F8FAFC;
+    /* Sidebar exécutive ardoise profonde */
+    --color-sidebar: #0F172A;
+    --color-sidebar-deep: #080D1A;
+    --color-sidebar-elevated: #1E293B;
+    --color-sidebar-hover: #1E293B;
+    --color-sidebar-border: #1E293B;
+    --color-sidebar-foreground: #F8FAFC;
+    --color-sidebar-muted: #94A3B8;
+
+    /* Accent Or académique (jalons CAMES, rail actif — budget < 10 %) */
+    --color-accent-gold: #B45309;
+    --color-accent-gold-bright: #D97706;
+    --color-accent-gold-muted: #FFFBEB;
+    --color-accent-gold-border: #FDE68A;
+
+    /* Surfaces, textes et bordures */
+    --color-background: #F4F6F9;
     --color-surface: #FFFFFF;
+    --color-surface-subtle: #F8FAFC;
     --color-muted: #F1F5F9;
+    --color-muted-hover: #E2E8F0;
     --color-muted-foreground: #475569;
     --color-foreground: #0F172A;
     --color-border: #CBD5E1;
     --color-border-subtle: #E2E8F0;
     --color-ring: #7F1D1D;
 
+    /* Statuts accessibles (contraste >= 4.5:1) */
     --color-success: #166534;
     --color-success-muted: #F0FDF4;
     --color-success-border: #BBF7D0;
@@ -46,9 +66,19 @@
     --color-accent-teal-muted: #F0FDFA;
 
     /* Polices système locales (zéro CDN externe) */
+    --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     --font-serif: Georgia, "Times New Roman", serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+
+    /* Élévations nettes sans ombre baveuse */
+    --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 4px 14px -3px rgb(15 23 42 / 0.05);
+    --shadow-elevated: 0 2px 8px -2px rgb(15 23 42 / 0.06), 0 20px 42px -12px rgb(15 23 42 / 0.14);
+
+    /* Courbes de mouvement physiques */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 
 @layer base {
@@ -56,14 +86,211 @@
         color: var(--color-foreground);
         background-color: var(--color-background);
         font-family: var(--font-sans);
+        scroll-behavior: smooth;
     }
 
     body {
         min-height: 100vh;
         -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    h1.font-serif,
+    h2.font-serif {
+        letter-spacing: -0.015em;
     }
 
     [x-cloak] {
         display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        header {
+            background-color: var(--color-surface) !important;
+            backdrop-filter: none !important;
+        }
+    }
+}
+
+@keyframes fade-up-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes slot-pop {
+    0% {
+        transform: scale(0.94);
+    }
+
+    55% {
+        transform: scale(1.07);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes coupon-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    20% {
+        transform: translateX(-7px);
+    }
+
+    40% {
+        transform: translateX(6px);
+    }
+
+    60% {
+        transform: translateX(-4px);
+    }
+
+    80% {
+        transform: translateX(3px);
+    }
+}
+
+@keyframes error-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes canvas-dots-drift {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+
+    to {
+        transform: translate3d(24px, -24px, 0);
+    }
+}
+
+@layer utilities {
+    .font-display {
+        font-family: var(--font-display);
+        font-optical-sizing: auto;
+        letter-spacing: -0.028em;
+    }
+
+    .bg-canvas-grid {
+        position: relative;
+        isolation: isolate;
+        background-color: var(--color-background);
+    }
+
+    .bg-canvas-grid::before,
+    .bg-canvas-grid::after {
+        content: "";
+        position: fixed;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    .bg-canvas-grid::before {
+        inset: -48px;
+        background-image: radial-gradient(rgb(100 116 139 / 0.3) 1.3px, transparent 1.3px);
+        background-size: 24px 24px;
+        will-change: transform;
+        animation: canvas-dots-drift 8s linear infinite;
+    }
+
+    .bg-canvas-grid::after {
+        inset: 0;
+        background-image:
+            radial-gradient(ellipse 70% 42% at 50% 0%, rgb(127 29 29 / 0.06), transparent 70%),
+            radial-gradient(ellipse 50% 35% at 88% 85%, rgb(217 119 6 / 0.045), transparent 70%);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .bg-canvas-grid::before {
+            animation: none;
+            will-change: auto;
+        }
+    }
+
+    .bg-authority-panel {
+        background-color: var(--color-sidebar);
+        background-image:
+            radial-gradient(ellipse 85% 55% at 15% 0%, rgb(127 29 29 / 0.38), transparent 65%),
+            radial-gradient(ellipse 65% 45% at 95% 100%, rgb(217 119 6 / 0.16), transparent 65%),
+            linear-gradient(175deg, var(--color-sidebar) 0%, var(--color-sidebar-deep) 100%);
+    }
+
+    .ticket-ambient-glow {
+        background:
+            radial-gradient(ellipse 70% 60% at 25% 15%, rgb(127 29 29 / 0.14), transparent 70%),
+            radial-gradient(ellipse 65% 55% at 80% 85%, rgb(217 119 6 / 0.12), transparent 70%);
+    }
+
+    .anim-enter {
+        animation: fade-up-enter 280ms var(--ease-out) both;
+    }
+
+    .anim-delay-1 {
+        animation-delay: 55ms;
+    }
+
+    .anim-delay-2 {
+        animation-delay: 110ms;
+    }
+
+    .anim-delay-3 {
+        animation-delay: 165ms;
+    }
+
+    .is-slot-pop {
+        animation: slot-pop 170ms var(--ease-spring);
+    }
+
+    .is-coupon-shake {
+        animation: coupon-shake 320ms var(--ease-out);
+    }
+
+    .is-error-card-in {
+        animation: error-card-in 210ms var(--ease-out) both;
+    }
+
+    .step-card-hover {
+        transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .step-card-hover:hover {
+            transform: translateY(-2px);
+            border-color: var(--color-primary-border);
+            box-shadow: var(--shadow-elevated);
+        }
     }
 }

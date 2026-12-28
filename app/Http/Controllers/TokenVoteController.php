@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Affectation;
+use App\Models\AnneeAcademique;
+use App\Models\Campagne;
 use App\Models\EmargementJeton;
 use App\Models\Question;
 use App\Services\AnonymizationVoteService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -31,22 +35,60 @@ class TokenVoteController extends Controller
             return redirect()->route('evaluer.tableau');
         }
 
+        $anneeCourante = Schema::hasTable('annees_academiques')
+            ? (AnneeAcademique::courante()->value('libelle') ?? '2026–2027')
+            : '2026–2027';
+        $campagnesOuvertesCount = Schema::hasTable('campagnes')
+            ? Campagne::where('statut', Campagne::STATUT_OUVERTE)->count()
+            : 0;
+
         // Le code QR est transmis via fragment #code= (lu côté client, jamais en query string GET)
         return view('evaluer.index', [
             'prefillCode' => '',
+            'anneeCourante' => $anneeCourante,
+            'campagnesOuvertesCount' => $campagnesOuvertesCount,
         ]);
     }
 
-    public function verifier(Request $request): RedirectResponse
+    public function verifier(Request $request): RedirectResponse|JsonResponse
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'min:6', 'max:20'],
-        ], [
-            'code.required' => 'Veuillez saisir le code inscrit sur votre coupon.',
-        ]);
+        try {
+            $validated = $request->validate([
+                'code' => ['required', 'string', 'min:6', 'max:20'],
+            ], [
+                'code.required' => 'Veuillez saisir le code inscrit sur votre coupon.',
+                'code.min' => 'Le code saisi est trop court. Un coupon ITER comporte 8 caractères (ex. ABCD-2345).',
+                'code.max' => 'Le code saisi est trop long. Vérifiez les caractères de votre coupon.',
+            ]);
 
-        $this->voteService->verifierJeton($validated['code']);
-        $request->session()->put(self::SESSION_KEY, $validated['code']);
+            $this->voteService->verifierJeton($validated['code']);
+            $request->session()->put(self::SESSION_KEY, $validated['code']);
+        } catch (ValidationException $e) {
+            $errors = $e->errors();
+            $firstMessage = (string) ($errors['code'][0] ?? collect($errors)->flatten()->first() ?? 'Code de coupon invalide.');
+            $title = $this->resolveCouponErrorTitle($firstMessage);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => false,
+                    'title' => $title,
+                    'message' => $firstMessage,
+                    'errors' => $errors,
+                ], 422);
+            }
+
+            return redirect()->route('evaluer.index')
+                ->withErrors($errors)
+                ->withInput($request->only('code'))
+                ->with('coupon_error_title', $title);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'redirect' => route('evaluer.tableau'),
+            ]);
+        }
 
         return redirect()->route('evaluer.tableau');
     }
@@ -120,10 +162,10 @@ class TokenVoteController extends Controller
                 return redirect()->route('evaluer.index')->withErrors($e->errors());
             }
 
-            throw $e;
+            return redirect()->route('evaluer.ecue.form', $affectation)
+                ->withErrors($e->errors())
+                ->withInput();
         }
-
-        $purgeKey = "utt_iter_draft_{$result['campagne_id']}_ecue_{$affectation->id}";
 
         if ($result['jeton_epuise']) {
             $request->session()->forget(self::SESSION_KEY);
@@ -192,7 +234,9 @@ class TokenVoteController extends Controller
                 return redirect()->route('evaluer.index')->withErrors($e->errors());
             }
 
-            throw $e;
+            return redirect()->route('evaluer.semestriel.form')
+                ->withErrors($e->errors())
+                ->withInput();
         }
 
         $purgeKey = "utt_iter_draft_{$result['campagne_id']}_semestriel";
@@ -225,6 +269,29 @@ class TokenVoteController extends Controller
     public function charte(): View
     {
         return view('evaluer.charte');
+    }
+
+    private function resolveCouponErrorTitle(string $message): string
+    {
+        $lower = mb_strtolower($message);
+
+        if (str_contains($lower, 'épuisé') || str_contains($lower, 'utilisé')) {
+            return 'Coupon déjà utilisé';
+        }
+
+        if (str_contains($lower, 'clôturée') || str_contains($lower, 'pas encore ouverte')) {
+            return 'Campagne fermée ou non ouverte';
+        }
+
+        if (str_contains($lower, 'n’existe pas') || str_contains($lower, 'introuvable') || str_contains($lower, 'aucune campagne')) {
+            return 'Coupon introuvable';
+        }
+
+        if (str_contains($lower, 'dépasse') || str_contains($lower, 'trop long')) {
+            return 'Code de coupon trop long';
+        }
+
+        return 'Code de coupon incomplet';
     }
 
     /**
