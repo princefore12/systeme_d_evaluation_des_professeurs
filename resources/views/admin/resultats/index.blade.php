@@ -13,7 +13,7 @@
             <x-button :href="route('admin.resultats.export-excel', [$campagne, 'filiere_id' => $filiereId])" variant="outline" size="sm">Export Excel (.xlsx)</x-button>
         </div>
 
-        @if (! auth()->user()->isEvaluateur())
+        @if (auth()->user()->filiere_id === null)
             <form method="GET" class="flex items-center gap-2 text-xs">
                 <select name="filiere_id" onchange="this.form.submit()" class="rounded-md border border-border bg-surface px-2.5 py-1.5">
                     <option value="">Toutes les filières ITER</option>

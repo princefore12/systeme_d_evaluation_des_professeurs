@@ -108,6 +108,8 @@ class AnonymizationVoteService
             ]);
         }
 
+        Campagne::cloturerCampagnesExpirees();
+
         $hash = JetonEvaluation::hashCode($normalized);
         $jeton = JetonEvaluation::with(['campagne', 'classe.filiere', 'emargements'])
             ->where('token_hash', $hash)
@@ -155,19 +157,28 @@ class AnonymizationVoteService
             ]);
         }
 
+        // Exécuter la clôture automatique hors transaction pour qu'un rejet de vote ne la rollback pas
+        Campagne::cloturerCampagnesExpirees();
+
         $hash = JetonEvaluation::hashCode($this->normalizeCode($rawCode));
         $today = now()->toDateString();
+        $campagneIdHint = JetonEvaluation::where('token_hash', $hash)->value('campagne_id');
+        if ($campagneIdHint === null) {
+            throw ValidationException::withMessages(['code' => 'Coupon invalide.']);
+        }
 
-        return DB::transaction(function () use ($hash, $typeVolet, $affectationId, $reponsesNumeriques, $reponsesTextes, $durationSeconds, $today): array {
-            /** @var JetonEvaluation|null $jeton */
-            $jeton = JetonEvaluation::where('token_hash', $hash)->lockForUpdate()->first();
-            if (! $jeton) {
-                throw ValidationException::withMessages(['code' => 'Coupon invalide.']);
-            }
-
-            $campagne = Campagne::findOrFail($jeton->campagne_id);
+        return DB::transaction(function () use ($hash, $campagneIdHint, $typeVolet, $affectationId, $reponsesNumeriques, $reponsesTextes, $durationSeconds, $today): array {
+            // Ordre de verrouillage unifié (campagnes -> jetons_evaluation) pour éviter tout deadlock / TOCTOU
+            /** @var Campagne $campagne */
+            $campagne = Campagne::whereKey($campagneIdHint)->lockForUpdate()->firstOrFail();
             if (! $campagne->estOuverte()) {
                 throw ValidationException::withMessages(['code' => 'Cette campagne n’est plus ouverte.']);
+            }
+
+            /** @var JetonEvaluation|null $jeton */
+            $jeton = JetonEvaluation::where('token_hash', $hash)->lockForUpdate()->first();
+            if (! $jeton || $jeton->campagne_id !== $campagne->id) {
+                throw ValidationException::withMessages(['code' => 'Coupon invalide.']);
             }
 
             if ($jeton->is_epuise) {

@@ -50,11 +50,11 @@ class CamesComplianceAndPdfTest extends TestCase
         $affDirecteur = Affectation::whereHas('enseignant', fn ($q) => $q->where('matricule_interne', 'ENS-001'))
             ->firstOrFail();
 
-        $respInfo = User::where('username', 'resp.info')->firstOrFail();
+        $rfIter = User::where('username', 'rf.iter')->firstOrFail();
         $direction = User::where('username', 'direction.iter')->firstOrFail();
 
         $designationValide = DesignationEvaluateur::create([
-            'user_id' => $respInfo->id,
+            'user_id' => $rfIter->id,
             'departement_id' => $dept->id,
             'annee_academique_id' => $annee->id,
             'reference_lettre' => 'UTT-ITER/2026/001',
@@ -63,7 +63,7 @@ class CamesComplianceAndPdfTest extends TestCase
         ]);
 
         $designationTardive = DesignationEvaluateur::create([
-            'user_id' => $respInfo->id,
+            'user_id' => $rfIter->id,
             'departement_id' => $dept->id,
             'annee_academique_id' => $annee->id,
             'reference_lettre' => 'UTT-ITER/2026/002',
@@ -114,7 +114,7 @@ class CamesComplianceAndPdfTest extends TestCase
             'campagne_id' => $campagne->id,
             'affectation_id' => $affCamara->id,
             'designation_evaluateur_id' => $designationTardive->id,
-            'evaluateur_pedagogique_nom' => $respInfo->nom_complet,
+            'evaluateur_pedagogique_nom' => $rfIter->nom_complet,
             'encadre_forts' => '',
             'encadre_ameliorer' => 'Plus de TD',
             'encadre_remarques' => 'Bien',
@@ -165,6 +165,21 @@ class CamesComplianceAndPdfTest extends TestCase
             'date_fiche_synthese' => '2026-12-15',
         ]);
 
+        // Séparation des pouvoirs HTTP : rf.iter peut sauvegarder le brouillon mais PAS sceller ni remettre le PDF (403)
+        $this->actingAs($rfIter)->put(route('admin.syntheses.save', [$campagne, $affCamara]), [
+            'designation_evaluateur_id' => $designationValide->id,
+            'evaluateur_pedagogique_nom' => 'Prof. KOUASSI Evaluateur Pédagogique',
+            'encadre_forts' => 'Maîtrise technique et progression claire.',
+            'encadre_ameliorer' => 'Ajouter davantage d’exemples de déploiement.',
+            'encadre_remarques' => 'Cours apprécié par la promotion L3-INFO.',
+            'date_fiche_synthese' => '2026-12-15',
+            'code_ethique_cames_accepte' => '1',
+        ])->assertRedirect(route('admin.syntheses.edit', [$campagne, $affCamara]));
+
+        $this->actingAs($rfIter)->post(route('admin.syntheses.export-pdf', $syn->fresh()))->assertForbidden();
+        $this->actingAs($rfIter)->post(route('admin.syntheses.remettre', $syn->fresh()))->assertForbidden();
+
+        // direction.iter seul scelle le PDF SHA-256 et enregistre la remise en entretien
         /** @var CamesPdfGeneratorService $pdfService */
         $pdfService = app(CamesPdfGeneratorService::class);
         $result = $pdfService->generateAndSeal($syn->fresh(), $direction);

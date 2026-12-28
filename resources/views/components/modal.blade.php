@@ -2,6 +2,7 @@
     'name',
     'title',
     'maxWidth' => 'lg',
+    'defaultOpen' => false,
 ])
 @php
     $widths = [
@@ -14,8 +15,16 @@
     $maxWidthClass = $widths[$maxWidth] ?? $widths['lg'];
 @endphp
 <div x-data="{
-        open: false,
+        open: @js((bool) $defaultOpen),
         lastFocus: null,
+        init() {
+            if (this.open) {
+                this.$nextTick(() => {
+                    const els = this.focusables();
+                    if (els.length > 0) els[0].focus();
+                });
+            }
+        },
         focusables() {
             const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\'-1\'])';
             return Array.from(this.$refs.panel?.querySelectorAll(selector) || []).filter((el) => el.offsetParent !== null);
@@ -89,7 +98,7 @@
          x-transition:leave-end="opacity-0 scale-95"
          class="relative z-10 flex max-h-[calc(100vh-2rem)] w-full {{ $maxWidthClass }} flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-lg">
         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface-subtle/60 px-5 py-4">
-            <h2 id="modal-title-{{ $name }}" class="font-serif text-base font-bold text-foreground">{{ $title }}</h2>
+            <h2 id="modal-title-{{ $name }}" class="font-display text-base font-bold text-foreground">{{ $title }}</h2>
             <button type="button"
                     @click="closeModal()"
                     aria-label="Fermer la fenêtre"

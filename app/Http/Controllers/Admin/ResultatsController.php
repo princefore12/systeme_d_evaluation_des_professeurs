@@ -30,6 +30,9 @@ class ResultatsController extends Controller
 
     public function index(Request $request, Campagne $campagne): View
     {
+        Campagne::cloturerCampagnesExpirees();
+        $campagne->refresh();
+
         $user = $request->user();
         $campagne->load(['anneeAcademique', 'classes']);
         $filieres = Filiere::orderBy('code')->get();
@@ -40,8 +43,7 @@ class ResultatsController extends Controller
             ->orderBy('affectations.classe_id')
             ->orderBy('affectations.ecue_id');
 
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $affQuery->where(function ($q) use ($user): void {
                 $q->where('affectations.filiere_id', $user->filiere_id)
                     ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $user->filiere_id));
@@ -83,7 +85,7 @@ class ResultatsController extends Controller
         abort_unless($user->canAccessAffectation($affectation), 403, 'Accès restreint à votre filière.');
 
         $affectation->load(['classe.filiere', 'filiere', 'ecue.ue', 'enseignant', 'salle', 'ficheSequence.controlePar']);
-        $agg = $this->stats->agregerAffectation($campagne, $affectation, ! $user->isCiaq());
+        $agg = $this->stats->agregerAffectation($campagne, $affectation, true);
 
         $chartConfig = null;
         if (! $agg['masque_k_anonymat'] && $agg['questions'] !== []) {
@@ -117,8 +119,7 @@ class ResultatsController extends Controller
     public function showSemestriel(Request $request, Campagne $campagne): View
     {
         $user = $request->user();
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $filiereId = $user->filiere_id;
         } else {
             $filiereId = $request->query('filiere_id') ? (int) $request->query('filiere_id') : null;
@@ -142,7 +143,11 @@ class ResultatsController extends Controller
         if ($soumission->affectation !== null) {
             abort_unless($user->canAccessAffectation($soumission->affectation), 403, 'Accès restreint à votre filière.');
         } else {
-            abort_unless($user->isDirection() || $soumission->filiere_id === $user->filiere_id, 403, 'Accès restreint à votre filière.');
+            abort_unless(
+                $user->isDirection() || ($user->isEvaluateur() && ($user->filiere_id === null || $soumission->filiere_id === $user->filiere_id)),
+                403,
+                'Accès restreint à votre filière.'
+            );
         }
 
         $reponseDetail->update([
@@ -166,8 +171,7 @@ class ResultatsController extends Controller
     public function exportCiaqPdf(Request $request, Campagne $campagne): Response
     {
         $user = $request->user();
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $filiereId = $user->filiere_id;
         } else {
             $filiereId = $request->query('filiere_id') ? (int) $request->query('filiere_id') : null;
@@ -185,8 +189,7 @@ class ResultatsController extends Controller
     public function exportExcel(Request $request, Campagne $campagne): BinaryFileResponse
     {
         $user = $request->user();
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $filiereId = $user->filiere_id;
         } else {
             $filiereId = $request->query('filiere_id') ? (int) $request->query('filiere_id') : null;

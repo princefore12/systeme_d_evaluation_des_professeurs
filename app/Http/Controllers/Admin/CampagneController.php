@@ -17,6 +17,7 @@ use App\Services\TokenCouponPdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -30,6 +31,8 @@ class CampagneController extends Controller
 
     public function index(): View
     {
+        Campagne::cloturerCampagnesExpirees();
+
         $campagnes = Campagne::with(['anneeAcademique', 'departement', 'classes'])
             ->withCount(['affectations', 'jetons', 'soumissions'])
             ->orderByDesc('created_at')
@@ -64,6 +67,7 @@ class CampagneController extends Controller
             'annee_academique_id' => ['required', 'exists:annees_academiques,id'],
             'semestre' => ['required', 'in:S1,S2,S3,S4,S5,S6'],
             'cible_enseignants' => ['required', 'in:tous,permanents_uniquement'],
+            'date_fin' => ['nullable', 'date', 'after_or_equal:today'],
             'inclure_volet_semestriel' => ['nullable', 'boolean'],
             'seuil_k_anonymat' => ['nullable', 'integer', 'min:3', 'max:20'],
             'seuil_alerte_participation_pct' => ['nullable', 'integer', 'min:10', 'max:90'],
@@ -74,6 +78,7 @@ class CampagneController extends Controller
             'affectation_ids.*' => ['integer', 'exists:affectations,id'],
         ], [
             'affectation_ids.required' => 'Sélectionnez au moins un enseignement (ECUE).',
+            'date_fin.after_or_equal' => 'La date de fin ne peut pas être antérieure à la date du jour.',
         ]);
 
         $selectedAffectations = Affectation::with('classe')->whereIn('id', $data['affectation_ids'])->get();
@@ -102,6 +107,7 @@ class CampagneController extends Controller
                 'cible_enseignants' => $data['cible_enseignants'],
                 'inclure_volet_semestriel' => $request->boolean('inclure_volet_semestriel', true),
                 'statut' => Campagne::STATUT_BROUILLON,
+                'date_cloture' => ! empty($data['date_fin']) ? Carbon::parse($data['date_fin'])->endOfDay() : null,
                 'seuil_k_anonymat' => (int) ($data['seuil_k_anonymat'] ?? 5),
                 'seuil_alerte_participation_pct' => (int) ($data['seuil_alerte_participation_pct'] ?? 35),
                 'plafond_echantillon_cames' => (int) ($data['plafond_echantillon_cames'] ?? 50),
@@ -126,6 +132,10 @@ class CampagneController extends Controller
 
     public function show(Campagne $campagne): View
     {
+        if ($campagne->cloturerSiExpiree()) {
+            $campagne->refresh();
+        }
+
         $campagne->load([
             'anneeAcademique',
             'departement',
@@ -151,18 +161,37 @@ class CampagneController extends Controller
 
     public function ouvrir(Request $request, Campagne $campagne): RedirectResponse
     {
-        if ($campagne->affectations()->count() < 1) {
-            return back()->withErrors(['campagne' => 'Impossible d’ouvrir : aucune affectation rattachée.']);
-        }
+        $error = DB::transaction(function () use ($campagne): ?string {
+            /** @var Campagne $locked */
+            $locked = Campagne::whereKey($campagne->id)->lockForUpdate()->firstOrFail();
 
-        if ($campagne->classes()->wherePivot('effectif_attendu', '>', 0)->count() < 1) {
-            return back()->withErrors(['campagne' => 'Impossible d’ouvrir : saisissez au moins un effectif attendu > 0.']);
-        }
+            if ($locked->statut !== Campagne::STATUT_BROUILLON) {
+                return 'Seule une campagne en brouillon peut être ouverte.';
+            }
 
-        $campagne->update([
-            'statut' => Campagne::STATUT_OUVERTE,
-            'date_ouverture' => now(),
-        ]);
+            if ($locked->affectations()->count() < 1) {
+                return 'Impossible d’ouvrir : aucune affectation rattachée.';
+            }
+
+            if ($locked->classes()->wherePivot('effectif_attendu', '>', 0)->count() < 1) {
+                return 'Impossible d’ouvrir : saisissez au moins un effectif attendu > 0.';
+            }
+
+            if ($locked->date_cloture !== null && $locked->date_cloture->isPast()) {
+                return 'Impossible d’ouvrir : la date de fin programmée ('.$locked->date_cloture->format('d/m/Y').') est déjà dépassée. Modifiez ou retirez la date de fin avant l’ouverture.';
+            }
+
+            $locked->update([
+                'statut' => Campagne::STATUT_OUVERTE,
+                'date_ouverture' => now(),
+            ]);
+
+            return null;
+        });
+
+        if ($error !== null) {
+            return back()->withErrors(['campagne' => $error]);
+        }
 
         $this->auditLogger->log('ouvrir_campagne', $request->user(), Campagne::class, $campagne->id, [], $request);
 
@@ -171,20 +200,33 @@ class CampagneController extends Controller
 
     public function cloturer(Request $request, Campagne $campagne): RedirectResponse
     {
-        DB::transaction(function () use ($campagne): void {
-            $campagne->update([
+        $closed = DB::transaction(function () use ($campagne): bool {
+            /** @var Campagne $locked */
+            $locked = Campagne::whereKey($campagne->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->statut === Campagne::STATUT_CLOTUREE) {
+                return false;
+            }
+
+            $locked->update([
                 'statut' => Campagne::STATUT_CLOTUREE,
                 'date_cloture' => now(),
             ]);
 
             // Tous les jetons non épuisés expirent immédiatement à la clôture
-            JetonEvaluation::where('campagne_id', $campagne->id)
+            JetonEvaluation::where('campagne_id', $locked->id)
                 ->where('is_epuise', false)
                 ->update([
                     'is_epuise' => true,
                     'epuise_date' => now()->toDateString(),
                 ]);
+
+            return true;
         });
+
+        if (! $closed) {
+            return back()->with('info', 'Cette campagne est déjà clôturée.');
+        }
 
         $this->auditLogger->log('cloturer_campagne', $request->user(), Campagne::class, $campagne->id, [], $request);
 
@@ -194,6 +236,10 @@ class CampagneController extends Controller
     public function genererCoupons(Request $request, Campagne $campagne, Classe $classe): Response|RedirectResponse
     {
         abort_unless($campagne->classes()->where('classes.id', $classe->id)->exists(), 404);
+
+        if ($campagne->cloturerSiExpiree()) {
+            $campagne->refresh();
+        }
 
         if (! $campagne->estOuverte()) {
             return back()->withErrors(['campagne' => 'La campagne doit être ouverte avant de générer des coupons.']);
@@ -225,6 +271,55 @@ class CampagneController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="coupons-'.$classe->code.'-'.$lot['lot_reference'].'.pdf"',
         ]);
+    }
+
+    public function updateDateFin(Request $request, Campagne $campagne): RedirectResponse
+    {
+        $data = $request->validate([
+            'date_fin' => ['nullable', 'date', 'after_or_equal:today'],
+        ], [
+            'date_fin.after_or_equal' => 'La date de fin ne peut pas être antérieure à la date du jour.',
+        ]);
+
+        // Clôturer immédiatement hors transaction si la campagne a déjà expiré
+        if ($campagne->cloturerSiExpiree()) {
+            $campagne->refresh();
+        }
+
+        $dateCloture = ! empty($data['date_fin']) ? Carbon::parse($data['date_fin'])->endOfDay() : null;
+
+        $updated = DB::transaction(function () use ($campagne, $dateCloture): bool {
+            /** @var Campagne $locked */
+            $locked = Campagne::whereKey($campagne->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->statut === Campagne::STATUT_CLOTUREE || ($locked->statut === Campagne::STATUT_OUVERTE && $locked->estExpiree())) {
+                return false;
+            }
+
+            $locked->update(['date_cloture' => $dateCloture]);
+
+            return true;
+        });
+
+        if (! $updated) {
+            return back()->withErrors(['date_fin' => 'Impossible de modifier la date de fin d’une campagne déjà clôturée ou expirée.']);
+        }
+
+        $this->auditLogger->log(
+            'update_date_fin_campagne',
+            $request->user(),
+            Campagne::class,
+            $campagne->id,
+            ['date_fin' => $data['date_fin'] ?: null],
+            $request,
+        );
+
+        return back()->with(
+            'success',
+            $dateCloture !== null
+                ? 'Date de clôture automatique enregistrée au '.$dateCloture->format('d/m/Y').' à 23h59.'
+                : 'Date de fin retirée : la campagne devra être clôturée manuellement.',
+        );
     }
 
     public function updateContexte(Request $request, Campagne $campagne, Affectation $affectation): RedirectResponse

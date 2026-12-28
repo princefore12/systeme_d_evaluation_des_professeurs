@@ -32,14 +32,16 @@ class FicheSequenceController extends Controller
             ->orderBy('classe_id')
             ->orderBy('ecue_id');
 
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $query->where(function ($q) use ($user): void {
                 $q->where('filiere_id', $user->filiere_id)
                     ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $user->filiere_id));
             });
         } elseif ($filiereId) {
-            $query->where('filiere_id', (int) $filiereId);
+            $query->where(function ($q) use ($filiereId): void {
+                $q->where('filiere_id', (int) $filiereId)
+                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', (int) $filiereId));
+            });
         }
 
         return view('admin.fiches-sequences.index', [

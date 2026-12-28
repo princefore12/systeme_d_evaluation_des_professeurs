@@ -7,7 +7,7 @@
     @vite(['resources/css/app.css', 'resources/js/admin.js'])
 </head>
 <body class="bg-canvas-grid text-foreground antialiased"
-      x-data="{ sidebarOpen: false }"
+      x-data="adminShell()"
       @keydown.escape.window="sidebarOpen = false">
     @php
         $u = auth()->user();
@@ -39,8 +39,13 @@
 
         <!-- Barre latérale exécutive ardoise profonde avec éclairage institutionnel -->
         <aside id="admin-sidebar"
-               class="bg-authority-panel fixed inset-y-0 left-0 z-40 flex w-68 flex-col border-r border-white/10 text-sidebar-foreground transition-[transform,visibility] duration-200 ease-[var(--ease-drawer)] lg:static lg:translate-x-0 lg:visible motion-reduce:transition-none"
-               :class="sidebarOpen ? 'translate-x-0 visible' : '-translate-x-full invisible lg:visible'"
+               class="bg-authority-panel fixed inset-y-0 left-0 z-40 flex w-68 flex-col border-r border-white/10 text-sidebar-foreground -translate-x-full invisible lg:translate-x-0 lg:visible transition-[transform,visibility] duration-200 ease-[var(--ease-drawer)] motion-reduce:transition-none"
+               :class="{
+                   'translate-x-0 visible': sidebarOpen,
+                   '-translate-x-full invisible': !sidebarOpen,
+                   'lg:translate-x-0 lg:visible': desktopSidebarOpen,
+                   'lg:-translate-x-full lg:invisible': !desktopSidebarOpen,
+               }"
                aria-label="Barre latérale d’administration">
             <div class="h-1 w-full bg-gradient-to-r from-primary via-accent-gold-bright to-primary" aria-hidden="true"></div>
 
@@ -55,9 +60,10 @@
                     </div>
                 </a>
                 <button type="button"
-                        @click="sidebarOpen = false"
+                        @click="closeSidebar()"
                         aria-label="Fermer le menu"
-                        class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-muted hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold-bright lg:hidden">
+                        title="Replier le menu"
+                        class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sidebar-muted hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold-bright">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -73,54 +79,46 @@
                         <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18"/></svg>
                         <span>Campagnes &amp; Jetons</span>
                     </a>
-                    @if ($u->hasRole('admin_scolarite', 'direction_iter', 'evaluateur_responsable'))
-                        <a href="{{ route('admin.fiches-sequences.index') }}" class="{{ $navItem('admin.fiches-sequences.*') }}">
-                            <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 13l2 2 4-4"/></svg>
-                            <span>Fiches de séquence</span>
-                        </a>
-                    @endif
+                    <a href="{{ route('admin.fiches-sequences.index') }}" class="{{ $navItem('admin.fiches-sequences.*') }}">
+                        <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 13l2 2 4-4"/></svg>
+                        <span>Fiches de séquence</span>
+                    </a>
                 </div>
 
-                @if ($u->hasRole('admin_scolarite', 'direction_iter'))
-                    <div class="space-y-1">
-                        <p class="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-muted/80">Scolarité &amp; Données</p>
-                        <a href="{{ route('admin.referentiel.index') }}" class="{{ $navItem('admin.referentiel.*') }}">
-                            <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
-                            <span>Référentiel ITER</span>
-                        </a>
-                        <a href="{{ route('admin.imports.index') }}" class="{{ $navItem('admin.imports.*') }}">
-                            <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-                            <span>Imports CSV / Excel</span>
-                        </a>
-                    </div>
-                @endif
+                <div class="space-y-1">
+                    <p class="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-muted/80">Scolarité &amp; Données</p>
+                    <a href="{{ route('admin.referentiel.index') }}" class="{{ $navItem('admin.referentiel.*') }}">
+                        <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+                        <span>Référentiel ITER</span>
+                    </a>
+                    <a href="{{ route('admin.imports.index') }}" class="{{ $navItem('admin.imports.*') }}">
+                        <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                        <span>Imports CSV / Excel</span>
+                    </a>
+                </div>
 
-                @if ($u->hasRole('direction_iter', 'evaluateur_responsable', 'ciaq'))
-                    <div class="space-y-1">
-                        <p class="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-muted/80">Qualité &amp; CAMES</p>
-                        @if ($u->isDirection())
-                            <a href="{{ route('admin.designations.index') }}" class="{{ $navItem('admin.designations.*') }}">
-                                <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" d="M14 2v6h6M16 13H8M16 17H8"/></svg>
-                                <span>Désignations 139.2025</span>
-                            </a>
-                        @endif
-                        @if ($u->hasRole('direction_iter', 'evaluateur_responsable'))
-                            <a href="{{ route('admin.syntheses.index') }}" class="{{ $navItem('admin.syntheses.*') }}">
-                                <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 12h6M9 16h6M13 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V10l-7-7z"/><path d="M13 3v7h7"/></svg>
-                                <span>Synthèses CAMES</span>
-                            </a>
-                        @endif
-                        <a href="{{ route('admin.pdca.index') }}" class="{{ $navItem('admin.pdca.*') }}">
-                            <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-3-6.7L21 8"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 3v5h-5"/></svg>
-                            <span>Plans PDCA (C.1.4.6.5)</span>
+                <div class="space-y-1">
+                    <p class="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-muted/80">Qualité &amp; CAMES</p>
+                    @if ($u->isDirection())
+                        <a href="{{ route('admin.designations.index') }}" class="{{ $navItem('admin.designations.*') }}">
+                            <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" d="M14 2v6h6M16 13H8M16 17H8"/></svg>
+                            <span>Désignations 139.2025</span>
                         </a>
-                    </div>
-                @endif
+                    @endif
+                    <a href="{{ route('admin.syntheses.index') }}" class="{{ $navItem('admin.syntheses.*') }}">
+                        <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 12h6M9 16h6M13 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V10l-7-7z"/><path d="M13 3v7h7"/></svg>
+                        <span>Synthèses CAMES</span>
+                    </a>
+                    <a href="{{ route('admin.pdca.index') }}" class="{{ $navItem('admin.pdca.*') }}">
+                        <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-3-6.7L21 8"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 3v5h-5"/></svg>
+                        <span>Plans PDCA (C.1.4.6.5)</span>
+                    </a>
+                </div>
 
-                @if ($u->hasRole('admin_scolarite', 'direction_iter'))
+                @if ($u->isDirection())
                     <div class="space-y-1">
                         <p class="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-sidebar-muted/80">Gouvernance &amp; Sécurité</p>
-                        @if (Route::has('admin.users.index') && $u->isDirection())
+                        @if (Route::has('admin.users.index'))
                             <a href="{{ route('admin.users.index') }}" class="{{ $navItem('admin.users.*') }}">
                                 <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
                                 <span>Comptes &amp; Accès RBAC</span>
@@ -169,15 +167,18 @@
         </aside>
 
         <!-- Zone principale -->
-        <div class="flex min-w-0 flex-1 flex-col">
+        <div class="flex min-w-0 flex-1 flex-col lg:pl-68 transition-[padding] duration-200 ease-[var(--ease-drawer)] motion-reduce:transition-none"
+             :class="{ 'lg:pl-68': desktopSidebarOpen, 'lg:pl-0': !desktopSidebarOpen }">
             <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-border/70 bg-surface/90 px-4 py-3 backdrop-blur-md lg:px-7">
                 <div class="flex min-w-0 items-center gap-3">
                     <button type="button"
-                            @click="sidebarOpen = true"
-                            :aria-expanded="sidebarOpen.toString()"
+                            data-sidebar-toggle
+                            @click="toggleSidebar()"
+                            :aria-expanded="isSidebarExpanded().toString()"
                             aria-controls="admin-sidebar"
-                            class="flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
-                            aria-label="Ouvrir le menu">
+                            :aria-label="isSidebarExpanded() ? 'Fermer le menu' : 'Ouvrir le menu'"
+                            :title="isSidebarExpanded() ? 'Masquer le menu latéral' : 'Afficher le menu latéral'"
+                            class="flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
                     <div class="min-w-0">
@@ -199,7 +200,7 @@
                        target="_blank"
                        rel="noopener noreferrer"
                        class="hidden min-h-8.5 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex">
-                        <span>Urne /evaluer</span>
+                        <span>Ouvrir l’urne étudiante</span>
                         <svg class="h-3.5 w-3.5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
                     </a>
                 </div>

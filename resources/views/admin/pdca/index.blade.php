@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('title', 'Plans d’action PDCA')
 @section('header', 'Plans d’action & suivi PDCA (DGQE C.1.4.6.5)')
-@section('subheader', 'Suivi interne Direction ITER & CIAQ — relié aux 19 salles réelles du campus Marcory')
+@section('subheader', 'Suivi interne Direction ITER & Responsable de Filière — relié aux 19 salles réelles du campus Marcory')
 
 @section('content')
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -24,7 +24,7 @@
                             <p class="mt-1"><strong>Action décidée :</strong> {{ $p->action_decidee }}</p>
                             <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
                                 <span>Échéance : {{ $p->echeance?->format('d/m/Y') ?? '—' }} · Resp. : {{ $p->responsable?->nom_complet ?? '—' }}</span>
-                                @if (auth()->user()->hasRole('direction_iter', 'ciaq'))
+                                @if (auth()->user()->hasRole('direction_iter', 'evaluateur_responsable'))
                                     <form method="POST" action="{{ route('admin.pdca.update', $p) }}" class="flex items-center gap-1.5">
                                         @csrf
                                         @method('PATCH')
@@ -42,7 +42,7 @@
             @endif
         </x-card>
 
-        @if (auth()->user()->hasRole('direction_iter', 'ciaq'))
+        @if (auth()->user()->hasRole('direction_iter', 'evaluateur_responsable'))
             <x-card title="Nouvelle action PDCA">
                 <form method="POST" action="{{ route('admin.pdca.store') }}" class="space-y-3 text-xs">
                     @csrf

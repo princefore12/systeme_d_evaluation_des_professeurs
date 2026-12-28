@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Campagne extends Model
 {
@@ -96,9 +97,65 @@ class Campagne extends Model
         return $this->hasMany(PlanActionPdca::class);
     }
 
+    public function estExpiree(): bool
+    {
+        return $this->date_cloture !== null && now()->greaterThan($this->date_cloture);
+    }
+
     public function estOuverte(): bool
     {
-        return $this->statut === self::STATUT_OUVERTE;
+        return $this->statut === self::STATUT_OUVERTE && ! $this->estExpiree();
+    }
+
+    public function cloturerSiExpiree(): bool
+    {
+        if ($this->statut !== self::STATUT_OUVERTE || ! $this->estExpiree()) {
+            return false;
+        }
+
+        $closed = DB::transaction(function (): bool {
+            /** @var self|null $locked */
+            $locked = self::where('id', $this->id)->lockForUpdate()->first();
+            if ($locked === null || $locked->statut !== self::STATUT_OUVERTE || ! $locked->estExpiree()) {
+                return false;
+            }
+
+            $locked->update([
+                'statut' => self::STATUT_CLOTUREE,
+            ]);
+
+            JetonEvaluation::where('campagne_id', $locked->id)
+                ->where('is_epuise', false)
+                ->update([
+                    'is_epuise' => true,
+                    'epuise_date' => now()->toDateString(),
+                ]);
+
+            return true;
+        });
+
+        if ($closed) {
+            $this->statut = self::STATUT_CLOTUREE;
+        }
+
+        return $closed;
+    }
+
+    public static function cloturerCampagnesExpirees(): int
+    {
+        $expirees = self::where('statut', self::STATUT_OUVERTE)
+            ->whereNotNull('date_cloture')
+            ->where('date_cloture', '<', now())
+            ->get();
+
+        $count = 0;
+        foreach ($expirees as $campagne) {
+            if ($campagne->cloturerSiExpiree()) {
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     public function estEligibleCames(): bool

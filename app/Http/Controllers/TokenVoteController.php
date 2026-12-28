@@ -38,6 +38,9 @@ class TokenVoteController extends Controller
         $anneeCourante = Schema::hasTable('annees_academiques')
             ? (AnneeAcademique::courante()->value('libelle') ?? '2026–2027')
             : '2026–2027';
+        if (Schema::hasTable('campagnes')) {
+            Campagne::cloturerCampagnesExpirees();
+        }
         $campagnesOuvertesCount = Schema::hasTable('campagnes')
             ? Campagne::where('statut', Campagne::STATUT_OUVERTE)->count()
             : 0;
