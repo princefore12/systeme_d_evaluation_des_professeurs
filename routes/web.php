@@ -70,6 +70,46 @@ Route::prefix('admin')
             Route::get('/imports', [ScolariteImportController::class, 'index'])->name('imports.index');
             Route::post('/imports/{type}', [ScolariteImportController::class, 'store'])->name('imports.store');
             Route::get('/imports/{type}/modele', [ScolariteImportController::class, 'template'])->name('imports.template');
+// Salles
+Route::put('/referentiel/salles/{salle}', [ReferentielController::class, 'updateSalle'])
+    ->name('referentiel.salles.update');
+
+Route::delete('/referentiel/salles/{salle}', [ReferentielController::class, 'destroySalle'])
+    ->name('referentiel.salles.destroy');
+
+// Enseignants
+Route::put('/referentiel/enseignants/{enseignant}', [ReferentielController::class, 'updateEnseignant'])
+    ->name('referentiel.enseignants.update');
+
+Route::delete('/referentiel/enseignants/{enseignant}', [ReferentielController::class, 'destroyEnseignant'])
+    ->name('referentiel.enseignants.destroy');
+
+// UE
+Route::post('/referentiel/ues', [ReferentielController::class, 'storeUe'])
+    ->name('referentiel.ues.store');
+
+Route::put('/referentiel/ues/{ue}', [ReferentielController::class, 'updateUe'])
+    ->name('referentiel.ues.update');
+
+Route::delete('/referentiel/ues/{ue}', [ReferentielController::class, 'destroyUe'])
+    ->name('referentiel.ues.destroy');
+
+// ECUE
+Route::post('/referentiel/ecues', [ReferentielController::class, 'storeEcue'])
+    ->name('referentiel.ecues.store');
+
+Route::put('/referentiel/ecues/{ecue}', [ReferentielController::class, 'updateEcue'])
+    ->name('referentiel.ecues.update');
+
+Route::delete('/referentiel/ecues/{ecue}', [ReferentielController::class, 'destroyEcue'])
+    ->name('referentiel.ecues.destroy');
+
+// Affectations
+Route::post('/referentiel/affectations', [ReferentielController::class, 'storeAffectation'])
+    ->name('referentiel.affectations.store');
+
+Route::delete('/referentiel/affectations/{affectation}', [ReferentielController::class, 'destroyAffectation'])
+    ->name('referentiel.affectations.destroy');
         });
 
         // Journal d'audit technique (Art. 41 Loi 2013-450) — admin_scolarite & direction_iter
