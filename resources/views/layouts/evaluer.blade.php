@@ -40,7 +40,7 @@
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-9 lg:py-11">
         @if (session('purge_storage_key'))
-            <script>try { localStorage.removeItem(@json(session('purge_storage_key'))); } catch (e) {}</script>
+            <script>try { var k = @json(session('purge_storage_key')); sessionStorage.removeItem(k); localStorage.removeItem(k); } catch (e) {}</script>
         @endif
         @if (session('success'))
             <x-alert variant="success" dismissible class="mx-auto mb-5 max-w-3xl">{{ session('success') }}</x-alert>

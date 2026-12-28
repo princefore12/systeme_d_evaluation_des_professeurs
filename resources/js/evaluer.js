@@ -12,12 +12,39 @@ if ('serviceWorker' in navigator) {
 const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function clearAllIterDrafts() {
+    [sessionStorage, localStorage].forEach((store) => {
+        try {
+            Object.keys(store)
+                .filter((k) => k.startsWith('utt_iter_draft_'))
+                .forEach((k) => store.removeItem(k));
+        } catch (_) {
+            // Stockage indisponible
+        }
+    });
+}
+
+function readDraftProgress(storageKey) {
+    if (!storageKey) {
+        return 0;
+    }
+
     try {
-        Object.keys(localStorage)
-            .filter((k) => k.startsWith('utt_iter_draft_'))
-            .forEach((k) => localStorage.removeItem(k));
+        const raw = sessionStorage.getItem(storageKey);
+        if (!raw) {
+            return 0;
+        }
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') {
+            return 0;
+        }
+        const answerCount = Object.values(saved.answers || {})
+            .filter((v) => v !== undefined && v !== null && String(v) !== '').length;
+        const textCount = Object.values(saved.texts || {})
+            .filter((v) => typeof v === 'string' && v.trim() !== '').length;
+
+        return answerCount + textCount;
     } catch (_) {
-        // Stockage indisponible
+        return 0;
     }
 }
 
@@ -299,6 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (response.ok && data && data.ok && data.redirect) {
+                    clearAllIterDrafts();
                     slotState = 'success';
                     syncCouponPreview(codeInput.value, false);
                     setTimeout(() => {
@@ -336,9 +364,72 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('form[data-clear-drafts]').forEach((form) => {
         form.addEventListener('submit', clearAllIterDrafts);
     });
+
+    // Purge complète automatique sur l'écran de clôture /evaluer/merci
+    if (document.querySelector('[data-purge-all-drafts]')) {
+        clearAllIterDrafts();
+    }
 });
 
 document.addEventListener('alpine:init', () => {
+    Alpine.data('tableauVolets', (config = {}) => ({
+        query: '',
+        filter: 'all',
+        items: Array.isArray(config.items) ? config.items : [],
+        semestrielKey: config.semestrielKey || '',
+        draftCounts: {},
+
+        init() {
+            this.refreshDrafts();
+            window.addEventListener('pageshow', () => this.refreshDrafts());
+        },
+
+        refreshDrafts() {
+            const counts = {};
+            this.items.forEach((item) => {
+                if (item.storageKey) {
+                    counts[item.storageKey] = readDraftProgress(item.storageKey);
+                }
+            });
+            if (this.semestrielKey) {
+                counts[this.semestrielKey] = readDraftProgress(this.semestrielKey);
+            }
+            this.draftCounts = counts;
+        },
+
+        draftCount(storageKey) {
+            return Number(this.draftCounts[storageKey] || 0);
+        },
+
+        matchesItem(id) {
+            const item = this.items.find((entry) => Number(entry.id) === Number(id));
+            if (!item) {
+                return false;
+            }
+            if (this.filter === 'todo' && item.done) {
+                return false;
+            }
+            if (this.filter === 'done' && !item.done) {
+                return false;
+            }
+            const q = this.query.trim().toLowerCase();
+            if (!q) {
+                return true;
+            }
+
+            return String(item.search || '').toLowerCase().includes(q);
+        },
+
+        visibleCount() {
+            return this.items.filter((item) => this.matchesItem(item.id)).length;
+        },
+
+        resetFilters() {
+            this.query = '';
+            this.filter = 'all';
+        },
+    }));
+
     Alpine.data('voteForm', (config) => ({
         storageKey: config.storageKey,
         purge: Boolean(config.purge),
@@ -346,6 +437,10 @@ document.addEventListener('alpine:init', () => {
         durationSeconds: 0,
         answers: {},
         texts: {},
+        rubriques: Array.isArray(config.rubriques) ? config.rubriques : [],
+        questionOrder: Array.isArray(config.questionOrder) ? config.questionOrder.map(String) : [],
+        draftSaved: false,
+        missingQuestionId: null,
         submitting: false,
         showSpeedWarning: false,
         totalLikert: Number(config.totalLikert || 0),
@@ -353,6 +448,7 @@ document.addEventListener('alpine:init', () => {
         init() {
             if (this.purge) {
                 try {
+                    sessionStorage.removeItem(this.storageKey);
                     localStorage.removeItem(this.storageKey);
                 } catch (_) {
                     // Stockage navigateur indisponible
@@ -368,7 +464,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             try {
-                const raw = localStorage.getItem(this.storageKey);
+                const raw = sessionStorage.getItem(this.storageKey);
                 if (raw) {
                     const saved = JSON.parse(raw);
                     if (saved && typeof saved === 'object') {
@@ -383,18 +479,26 @@ document.addEventListener('alpine:init', () => {
                             }
                         });
                     }
+                    if (this.answeredCount() > 0 || Object.values(this.texts).some((v) => String(v || '').trim() !== '')) {
+                        this.draftSaved = true;
+                    }
                 }
             } catch (_) {
                 // Ignore brouillon corrompu
             }
 
-            this.$watch('answers', () => this.persist(), { deep: true });
-            this.$watch('texts', () => this.persist(), { deep: true });
+            this.$watch('answers', () => {
+                if (this.missingQuestionId && this.isAnswered(this.missingQuestionId)) {
+                    this.missingQuestionId = null;
+                }
+                this.persist();
+            });
+            this.$watch('texts', () => this.persist());
         },
 
         persist() {
             try {
-                localStorage.setItem(
+                sessionStorage.setItem(
                     this.storageKey,
                     JSON.stringify({
                         answers: this.answers,
@@ -402,13 +506,72 @@ document.addEventListener('alpine:init', () => {
                         savedAt: Date.now(),
                     }),
                 );
+                this.draftSaved = this.answeredCount() > 0
+                    || Object.values(this.texts).some((v) => String(v || '').trim() !== '');
             } catch (_) {
                 // Quota plein ou navigation privée
             }
         },
 
+        isAnswered(qId) {
+            const val = this.answers[String(qId)];
+            return val !== undefined && val !== null && String(val) !== '';
+        },
+
         answeredCount() {
-            return Object.values(this.answers).filter((v) => v !== undefined && v !== '').length;
+            if (this.questionOrder.length > 0) {
+                return this.questionOrder.filter((qId) => this.isAnswered(qId)).length;
+            }
+            return Object.values(this.answers).filter((v) => v !== undefined && v !== null && String(v) !== '').length;
+        },
+
+        rubriqueAnsweredCount(questionIds) {
+            if (!Array.isArray(questionIds)) {
+                return 0;
+            }
+            return questionIds.filter((qId) => this.isAnswered(qId)).length;
+        },
+
+        isRubriqueComplete(questionIds) {
+            if (!Array.isArray(questionIds) || questionIds.length === 0) {
+                return false;
+            }
+            return this.rubriqueAnsweredCount(questionIds) >= questionIds.length;
+        },
+
+        textLength(qId) {
+            const val = this.texts[String(qId)];
+            return typeof val === 'string' ? val.length : 0;
+        },
+
+        scrollToSection(sectionId) {
+            const el = document.getElementById(sectionId);
+            if (!el) {
+                return;
+            }
+            el.scrollIntoView({
+                behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                block: 'start',
+            });
+        },
+
+        scrollToFirstUnanswered() {
+            const firstMissing = this.questionOrder.find((qId) => !this.isAnswered(qId));
+            if (!firstMissing) {
+                return;
+            }
+            this.missingQuestionId = firstMissing;
+            const target = document.getElementById(`critere-${firstMissing}`);
+            if (target) {
+                target.scrollIntoView({
+                    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                    block: 'center',
+                });
+                const firstInput = target.querySelector('input[type="radio"]');
+                if (firstInput) {
+                    setTimeout(() => firstInput.focus({ preventScroll: true }), prefersReducedMotion() ? 0 : 250);
+                }
+            }
         },
 
         progressPercent() {
@@ -419,7 +582,17 @@ document.addEventListener('alpine:init', () => {
         },
 
         handleSubmit(event) {
+            if (this.answeredCount() < this.totalLikert) {
+                event.preventDefault();
+                this.scrollToFirstUnanswered();
+                return;
+            }
+
             this.durationSeconds = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
+            const durationInput = event.currentTarget?.querySelector('input[name="duration_seconds"]');
+            if (durationInput) {
+                durationInput.value = String(this.durationSeconds);
+            }
             const numericVals = Object.values(this.answers).filter((v) => ['1', '2', '3', '4'].includes(String(v)));
             const allSame = numericVals.length >= 10 && new Set(numericVals).size === 1;
 
@@ -434,7 +607,9 @@ document.addEventListener('alpine:init', () => {
 
         clearDraft() {
             try {
+                sessionStorage.removeItem(this.storageKey);
                 localStorage.removeItem(this.storageKey);
+                this.draftSaved = false;
             } catch (_) {
                 // Ignorer
             }

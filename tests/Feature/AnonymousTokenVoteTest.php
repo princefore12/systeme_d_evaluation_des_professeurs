@@ -176,4 +176,130 @@ class AnonymousTokenVoteTest extends TestCase
 
         $this->assertSame($auditBefore, AuditLog::count(), 'Aucune trace audit_logs sur tentative /evaluer/*.');
     }
+
+    public function test_full_http_student_evaluation_flow_renders_all_views_and_purges_token_without_audit_logs(): void
+    {
+        $annee = AnneeAcademique::courante()->firstOrFail();
+        $dept = Departement::where('code', 'ITER')->firstOrFail();
+        $classe = Classe::where('code', 'L3-INFO')->firstOrFail();
+
+        $affTp = Affectation::where('classe_id', $classe->id)
+            ->whereHas('ecue', fn ($q) => $q->where('code', 'STII531'))
+            ->firstOrFail();
+        $affNoTp = Affectation::where('classe_id', $classe->id)
+            ->whereHas('ecue', fn ($q) => $q->where('code', 'STII561'))
+            ->firstOrFail();
+
+        $campagne = Campagne::create([
+            'annee_academique_id' => $annee->id,
+            'departement_id' => $dept->id,
+            'titre' => 'Évaluation des Enseignements S5 2026-2027 — Test HTTP',
+            'semestre' => 'S5',
+            'inclure_volet_semestriel' => true,
+            'statut' => Campagne::STATUT_OUVERTE,
+        ]);
+        $campagne->classes()->attach($classe->id, ['effectif_attendu' => 28]);
+        $campagne->affectations()->attach([$affTp->id, $affNoTp->id]);
+
+        /** @var AnonymizationVoteService $service */
+        $service = app(AnonymizationVoteService::class);
+        $code = $service->genererLotJetons($campagne, $classe, 1)['codes'][0];
+        $jeton = JetonEvaluation::firstOrFail();
+        $auditBefore = AuditLog::count();
+
+        // 1) Vérification du coupon via HTTP
+        $this->post(route('evaluer.verifier'), ['code' => $code])
+            ->assertRedirect(route('evaluer.tableau'));
+
+        // 2) Tableau des volets
+        $this->get(route('evaluer.tableau'))
+            ->assertOk()
+            ->assertSee('data-tableau-volets', false)
+            ->assertSee('STII531')
+            ->assertSee('STII561')
+            ->assertSee('Organisation')
+            ->assertDontSee('Espace Pilotage');
+
+        // 3) Charte ARTCI avec session coupon active -> lien retour vers /evaluer/tableau
+        // et aucun jargon interne d'URL ou d'espace administrateur
+        $this->get(route('evaluer.charte'))
+            ->assertOk()
+            ->assertSee(route('evaluer.tableau'), false)
+            ->assertDontSee('/evaluer*')
+            ->assertDontSee('back-office');
+
+        // 4) Formulaire ECUE avec TP
+        $this->get(route('evaluer.ecue.form', $affTp))
+            ->assertOk()
+            ->assertSee('data-rubrique-nav', false)
+            ->assertSee('CAMES-01')
+            ->assertSee('ITER-TP-01')
+            ->assertSee('Non concerné');
+
+        // 5) Rejet propre d'une charge forgée avec tableau imbriqué (jamais HTTP 500)
+        $qFirst = Question::voletEcue(true)->where('type_reponse', Question::TYPE_LIKERT)->firstOrFail();
+        $this->post(route('evaluer.ecue.submit', $affTp), [
+            'q' => [(string) $qFirst->id => ['3']],
+            'duration_seconds' => 65,
+        ])
+            ->assertRedirect(route('evaluer.ecue.form', $affTp))
+            ->assertSessionHasErrors('q.'.$qFirst->id);
+
+        // 6) Soumission HTTP ECUE avec TP (détecte $purgeKey manquant)
+        $qTp = Question::voletEcue(true)->where('type_reponse', Question::TYPE_LIKERT)->get();
+        $qTpOpen = Question::voletEcue(true)->where('type_reponse', Question::TYPE_OUVERTE)->firstOrFail();
+        $answersTp = $qTp->mapWithKeys(fn (Question $q): array => [(string) $q->id => '3'])->all();
+
+        $this->post(route('evaluer.ecue.submit', $affTp), [
+            'q' => $answersTp,
+            't' => [(string) $qTpOpen->id => 'Supports clairs et travaux pratiques formateurs.'],
+            'duration_seconds' => 65,
+        ])
+            ->assertRedirect(route('evaluer.tableau'))
+            ->assertSessionHas('purge_storage_key', "utt_iter_draft_{$campagne->id}_ecue_{$affTp->id}");
+
+        // 7) Soumission HTTP ECUE sans TP
+        $qNoTp = Question::voletEcue(false)->where('type_reponse', Question::TYPE_LIKERT)->get();
+        $answersNoTp = $qNoTp->mapWithKeys(fn (Question $q): array => [(string) $q->id => '4'])->all();
+
+        $this->post(route('evaluer.ecue.submit', $affNoTp), [
+            'q' => $answersNoTp,
+            'duration_seconds' => 55,
+        ])
+            ->assertRedirect(route('evaluer.tableau'))
+            ->assertSessionHas('purge_storage_key', "utt_iter_draft_{$campagne->id}_ecue_{$affNoTp->id}");
+
+        // 8) Formulaire Volet B semestriel
+        $this->get(route('evaluer.semestriel.form'))
+            ->assertOk()
+            ->assertSee('ITER-ORG-01')
+            ->assertSee('ITER-INF-01');
+
+        // 9) Soumission HTTP Volet B -> jeton épuisé et redirection /evaluer/merci
+        $qSem = Question::voletSemestriel()->where('type_reponse', Question::TYPE_LIKERT)->get();
+        $answersSem = $qSem->mapWithKeys(fn (Question $q): array => [(string) $q->id => '3'])->all();
+
+        $this->post(route('evaluer.semestriel.submit'), [
+            'q' => $answersSem,
+            'duration_seconds' => 50,
+        ])
+            ->assertRedirect(route('evaluer.merci'))
+            ->assertSessionHas('purge_storage_key', "utt_iter_draft_{$campagne->id}_semestriel");
+
+        $this->assertTrue($jeton->fresh()->is_epuise);
+
+        // 9) Écran de clôture /evaluer/merci
+        $this->get(route('evaluer.merci'))
+            ->assertOk()
+            ->assertSee('data-purge-all-drafts', false);
+
+        // 10) Charte ARTCI après épuisement du coupon -> lien retour vers /evaluer
+        $this->get(route('evaluer.charte'))
+            ->assertOk()
+            ->assertSee(route('evaluer.index'), false)
+            ->assertDontSee(route('evaluer.tableau'), false);
+
+        // 11) Aucune trace dans audit_logs sur tout le parcours
+        $this->assertSame($auditBefore, AuditLog::count(), 'Aucune trace audit_logs sur le parcours /evaluer/*.');
+    }
 }

@@ -147,13 +147,21 @@ class TokenVoteController extends Controller
         }
 
         try {
+            $validated = $request->validate([
+                'q' => ['nullable', 'array'],
+                'q.*' => ['nullable', 'string', 'in:1,2,3,4,na'],
+                't' => ['nullable', 'array'],
+                't.*' => ['nullable', 'string', 'max:2000'],
+                'duration_seconds' => ['nullable', 'integer', 'min:0', 'max:86400'],
+            ]);
+
             $result = $this->voteService->soumettreVote(
                 rawCode: $code,
                 typeVolet: EmargementJeton::VOLET_ECUE,
                 affectationId: $affectation->id,
-                reponsesNumeriques: (array) $request->input('q', []),
-                reponsesTextes: (array) $request->input('t', []),
-                durationSeconds: (int) $request->input('duration_seconds', 60),
+                reponsesNumeriques: $validated['q'] ?? [],
+                reponsesTextes: $validated['t'] ?? [],
+                durationSeconds: (int) ($validated['duration_seconds'] ?? 60),
             );
         } catch (ValidationException $e) {
             if (array_key_exists('code', $e->errors())) {
@@ -166,6 +174,8 @@ class TokenVoteController extends Controller
                 ->withErrors($e->errors())
                 ->withInput();
         }
+
+        $purgeKey = "utt_iter_draft_{$result['campagne_id']}_ecue_{$affectation->id}";
 
         if ($result['jeton_epuise']) {
             $request->session()->forget(self::SESSION_KEY);
@@ -219,13 +229,21 @@ class TokenVoteController extends Controller
         }
 
         try {
+            $validated = $request->validate([
+                'q' => ['nullable', 'array'],
+                'q.*' => ['nullable', 'string', 'in:1,2,3,4,na'],
+                't' => ['nullable', 'array'],
+                't.*' => ['nullable', 'string', 'max:2000'],
+                'duration_seconds' => ['nullable', 'integer', 'min:0', 'max:86400'],
+            ]);
+
             $result = $this->voteService->soumettreVote(
                 rawCode: $code,
                 typeVolet: EmargementJeton::VOLET_SEMESTRIEL,
                 affectationId: null,
-                reponsesNumeriques: (array) $request->input('q', []),
-                reponsesTextes: (array) $request->input('t', []),
-                durationSeconds: (int) $request->input('duration_seconds', 60),
+                reponsesNumeriques: $validated['q'] ?? [],
+                reponsesTextes: $validated['t'] ?? [],
+                durationSeconds: (int) ($validated['duration_seconds'] ?? 60),
             );
         } catch (ValidationException $e) {
             if (array_key_exists('code', $e->errors())) {
@@ -266,9 +284,11 @@ class TokenVoteController extends Controller
         return redirect()->route('evaluer.index');
     }
 
-    public function charte(): View
+    public function charte(Request $request): View
     {
-        return view('evaluer.charte');
+        return view('evaluer.charte', [
+            'hasActiveToken' => $request->session()->has(self::SESSION_KEY),
+        ]);
     }
 
     private function resolveCouponErrorTitle(string $message): string

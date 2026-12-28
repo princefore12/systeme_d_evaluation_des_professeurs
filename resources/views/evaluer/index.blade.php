@@ -9,7 +9,7 @@
         $errorMessage = $errors->first('code') ?: 'Ce coupon n’existe pas ou ne correspond à aucune campagne.';
     @endphp
 
-    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+    <div data-purge-all-drafts="true" class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
         <!-- Colonne gauche : éditorial institutionnel & chronologie connectée -->
         <section class="space-y-6 lg:col-span-6">
             <div class="anim-enter">
