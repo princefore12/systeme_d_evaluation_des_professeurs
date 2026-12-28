@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
-
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Controller;
 use App\Models\AnneeAcademique;
 use App\Models\Departement;
@@ -81,4 +81,30 @@ class DesignationEvaluateurController extends Controller
         return redirect()->route('admin.designations.index')
             ->with('success', 'Lettre de désignation enregistrée (Note CAMES 139.2025).');
     }
+    public function download(Request $request, DesignationEvaluateur $designation)
+{
+    $path = $designation->fichier_lettre_path;
+
+    abort_unless($path, 404, 'Aucune lettre de désignation disponible.');
+
+    abort_unless(
+        Storage::disk('local')->exists($path),
+        404,
+        'Fichier introuvable.'
+    );
+
+    $this->auditLogger->log(
+        'download_lettre_designation',
+        $request->user(),
+        DesignationEvaluateur::class,
+        $designation->id,
+        ['reference_lettre' => $designation->reference_lettre],
+        $request,
+    );
+
+    return Storage::disk('local')->download(
+        $path,
+        'lettre-designation-'.$designation->id.'.'.pathinfo($path, PATHINFO_EXTENSION),
+    );
+}
 }

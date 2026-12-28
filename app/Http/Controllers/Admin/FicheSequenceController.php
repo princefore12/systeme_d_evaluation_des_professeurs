@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
-
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Controller;
 use App\Models\Affectation;
 use App\Models\FicheSequence;
@@ -117,4 +117,40 @@ class FicheSequenceController extends Controller
         return redirect()->route('admin.fiches-sequences.index')
             ->with('success', "Fiche de séquence {$affectation->ecue->code} ({$affectation->classe->code}) mise à jour.");
     }
+   public function download(Request $request, Affectation $affectation)
+{
+    $user = $request->user();
+
+    if ($user->isEvaluateur()) {
+        abort_unless($user->canAccessAffectation($affectation), 403);
+    }
+
+    $fiche = $affectation->ficheSequence;
+
+    abort_unless($fiche !== null, 404, 'Fiche de séquence introuvable.');
+    abort_unless($fiche->scan_fiche_path, 404, 'Aucun scan disponible.');
+
+    $path = $fiche->scan_fiche_path;
+
+    abort_unless(
+        Storage::disk('local')->exists($path),
+        404,
+        'Fichier introuvable.'
+    );
+
+    $this->auditLogger->log(
+        'download_fiche_sequence',
+        $user,
+        FicheSequence::class,
+        $fiche->id,
+        ['affectation_id' => $affectation->id],
+        $request,
+    );
+
+    return Storage::disk('local')->download(
+        $path,
+        'fiche-sequence-'.$affectation->id.'.'.pathinfo($path, PATHINFO_EXTENSION),
+    );
+}
+
 }

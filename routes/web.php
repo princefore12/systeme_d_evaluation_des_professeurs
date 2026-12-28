@@ -103,6 +103,8 @@ Route::prefix('admin')
             Route::get('/fiches-sequences', [FicheSequenceController::class, 'index'])->name('fiches-sequences.index');
             Route::get('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'edit'])->name('fiches-sequences.edit');
             Route::put('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'update'])->name('fiches-sequences.update');
+            Route::get('/fiches-sequences/{affectation}/telecharger', [FicheSequenceController::class, 'download'])
+    ->name('fiches-sequences.download');
         });
 
         // Résultats croisés, Volet B & Exports CIAQ/Excel — INTERDIT à admin_scolarite (403)
@@ -131,6 +133,8 @@ Route::prefix('admin')
         Route::middleware('role:direction_iter')->group(function (): void {
             Route::get('/designations', [DesignationEvaluateurController::class, 'index'])->name('designations.index');
             Route::post('/designations', [DesignationEvaluateurController::class, 'store'])->name('designations.store');
+            Route::get('/designations/{designation}/telecharger', [DesignationEvaluateurController::class, 'download'])
+    ->name('designations.download');
         });
 
         // Synthèses CAMES (interdit à admin_scolarite et ciaq)
