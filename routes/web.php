@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-
+use App\Http\Controllers\Admin\AttachmentController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CampagneController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -98,14 +98,19 @@ Route::prefix('admin')
             ->middleware('role:admin_scolarite,direction_iter')
             ->name('campagnes.coupons');
 
-        // Fiches de séquence (contrôle administratif M. CAMARA — zéro login enseignant)
-        Route::middleware('role:admin_scolarite,direction_iter,evaluateur_responsable')->group(function (): void {
-            Route::get('/fiches-sequences', [FicheSequenceController::class, 'index'])->name('fiches-sequences.index');
-            Route::get('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'edit'])->name('fiches-sequences.edit');
-            Route::put('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'update'])->name('fiches-sequences.update');
-            Route::get('/fiches-sequences/{affectation}/telecharger', [FicheSequenceController::class, 'download'])
-    ->name('fiches-sequences.download');
-        });
+        // Fiches de séquence
+Route::middleware('role:admin_scolarite,direction_iter,evaluateur_responsable')->group(function (): void {
+
+    Route::get('/fiches-sequences', [FicheSequenceController::class, 'index'])
+        ->name('fiches-sequences.index');
+
+    Route::get('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'edit'])
+        ->name('fiches-sequences.edit');
+
+    Route::put('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'update'])
+        ->name('fiches-sequences.update');
+
+});
 
         // Résultats croisés, Volet B & Exports CIAQ/Excel — INTERDIT à admin_scolarite (403)
         Route::middleware('role:direction_iter,evaluateur_responsable,ciaq')->group(function (): void {
@@ -129,20 +134,42 @@ Route::prefix('admin')
             Route::patch('/pdca/{planActionPdca}', [PlanActionPdcaController::class, 'update'])->name('pdca.update');
         });
 
-        // Désignations CAMES (Note 139.2025) — direction_iter uniquement
-        Route::middleware('role:direction_iter')->group(function (): void {
-            Route::get('/designations', [DesignationEvaluateurController::class, 'index'])->name('designations.index');
-            Route::post('/designations', [DesignationEvaluateurController::class, 'store'])->name('designations.store');
-            Route::get('/designations/{designation}/telecharger', [DesignationEvaluateurController::class, 'download'])
-    ->name('designations.download');
-        });
+        // Désignations CAMES (Note 139.2025)
+Route::middleware('role:direction_iter')->group(function (): void {
+    Route::get('/designations', [DesignationEvaluateurController::class, 'index'])
+        ->name('designations.index');
 
-        // Synthèses CAMES (interdit à admin_scolarite et ciaq)
-        Route::middleware('role:direction_iter,evaluateur_responsable')->group(function (): void {
-            Route::get('/syntheses-cames', [SyntheseCamesController::class, 'index'])->name('syntheses.index');
-            Route::get('/syntheses-cames/{campagne}/{affectation}', [SyntheseCamesController::class, 'edit'])->name('syntheses.edit');
-            Route::put('/syntheses-cames/{campagne}/{affectation}', [SyntheseCamesController::class, 'save'])->name('syntheses.save');
-        });
+    Route::post('/designations', [DesignationEvaluateurController::class, 'store'])
+        ->name('designations.store');
+});
+
+// Téléchargement sécurisé des lettres de désignation
+Route::middleware('role:direction_iter,evaluateur_responsable')->group(function (): void {
+    Route::get('/designations/{designation}/lettre', [AttachmentController::class, 'downloadDesignationLetter'])
+        ->name('designations.lettre');
+});
+
+      // Synthèses CAMES et téléchargement des scans
+// Réservé à direction_iter et evaluateur_responsable
+Route::middleware('role:direction_iter,evaluateur_responsable')->group(function (): void {
+
+    // Liste des synthèses
+    Route::get('/syntheses-cames', [SyntheseCamesController::class, 'index'])
+        ->name('syntheses.index');
+
+    // Rédaction d'une synthèse
+    Route::get('/syntheses-cames/{campagne}/affectations/{affectation}', [SyntheseCamesController::class, 'edit'])
+        ->name('syntheses.edit');
+
+    // Enregistrement d'une synthèse
+    Route::put('/syntheses-cames/{campagne}/affectations/{affectation}', [SyntheseCamesController::class, 'save'])
+        ->name('syntheses.save');
+
+    // Téléchargement du scan d'une fiche de séquence
+    Route::get('/fiches-sequences/{affectation}/scan', [AttachmentController::class, 'downloadFicheSequence'])
+        ->name('fiches-sequences.scan');
+
+});
 
         // Export PDF CAMES & Remise en entretien humain (Q18) — direction_iter uniquement
         Route::middleware('role:direction_iter')->group(function (): void {
