@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, pdo_sqlite, mbstring
+          coverage: none
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npm run build
+
+      - name: Préparer l'environnement
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - run: php vendor/bin/pint --test
+      - run: php artisan test
+
+  mariadb-migrations:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: utt_loko_iter_eval
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, pdo_mysql, mbstring
+          coverage: none
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Préparer l'environnement (mot de passe jetable, jamais dans Git)
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          echo "UTT_INITIAL_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+
+      - run: php artisan migrate:fresh --seed --force
+      - run: php artisan migrate:rollback --force
+      - run: php artisan migrate:fresh --seed --force
+
+      - name: Contrôler les tables et les données de référence
+        run: |
+          sql() { mysql -h 127.0.0.1 -u root -N utt_loko_iter_eval -e "$1"; }
+          check() {
+            actual=$(sql "$2")
+            echo "$1 : $actual (attendu $3)"
+            test "$actual" = "$3"
+          }
+          check "Tables" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()" 24
+          check "Table etudiants" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'etudiants'" 0
+          check "Affectations" "SELECT COUNT(*) FROM affectations" 108
+          check "Questions" "SELECT COUNT(*) FROM questions" 50
+          check "Comptes" "SELECT COUNT(*) FROM users" 6
