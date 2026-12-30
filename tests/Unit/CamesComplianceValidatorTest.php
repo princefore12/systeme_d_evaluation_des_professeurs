@@ -53,7 +53,7 @@ class CamesComplianceValidatorTest extends TestCase
         $this->campagne->classes()->attach($classe->id, ['effectif_attendu' => 20]);
 
         $designation = DesignationEvaluateur::create([
-            'user_id' => User::where('username', 'resp.info')->firstOrFail()->id,
+            'user_id' => User::where('username', 'rf.iter')->firstOrFail()->id,
             'departement_id' => $dept->id,
             'annee_academique_id' => $annee->id,
             'reference_lettre' => 'TEST/001',

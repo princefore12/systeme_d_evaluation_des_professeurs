@@ -97,19 +97,32 @@ class SecurityArtciTest extends TestCase
         $this->post('/evaluer/verifier', [])->assertStatus(429);
     }
 
-    public function test_admin_scolarite_ne_voit_pas_les_resultats(): void
+    public function test_les_anciens_roles_n_ont_plus_aucun_acces(): void
     {
         [$campagne] = $this->campagne();
+        $compte = User::where('username', 'rf.iter')->firstOrFail();
 
-        $this->actingAs(User::where('username', 'admin.scolarite')->firstOrFail())
-            ->get(route('admin.resultats.index', $campagne))
-            ->assertForbidden();
+        // admin_scolarite et ciaq ont été retirés : un compte portant ces rôles est bloqué.
+        foreach (['admin_scolarite', 'ciaq'] as $ancienRole) {
+            $compte->role = $ancienRole;
+
+            $this->actingAs($compte)->get(route('admin.resultats.index', $campagne))->assertForbidden();
+            $this->actingAs($compte)->get(route('admin.syntheses.index'))->assertForbidden();
+        }
     }
 
-    public function test_ciaq_ne_voit_pas_les_syntheses_cames(): void
+    public function test_seuls_les_deux_roles_officiels_sont_crees(): void
     {
-        $this->actingAs(User::where('username', 'ciaq.utt')->firstOrFail())
-            ->get(route('admin.syntheses.index'))
+        $this->assertEqualsCanonicalizing(
+            [User::ROLE_DIRECTION_ITER, User::ROLE_EVALUATEUR],
+            User::query()->pluck('role')->all(),
+        );
+    }
+
+    public function test_le_responsable_filiere_ne_voit_pas_les_designations(): void
+    {
+        $this->actingAs(User::where('username', 'rf.iter')->firstOrFail())
+            ->get(route('admin.designations.index'))
             ->assertForbidden();
     }
 
