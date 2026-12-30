@@ -4,16 +4,24 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasRandomBigIntPrimaryKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReponseDetail extends Model
 {
+    use HasRandomBigIntPrimaryKey;
+
     protected $table = 'reponses_details';
+
+    public $incrementing = false;
+
+    protected $keyType = 'int';
 
     public $timestamps = false;
 
     protected $fillable = [
+        'id',
         'soumission_id',
         'question_id',
         'valeur_numerique',

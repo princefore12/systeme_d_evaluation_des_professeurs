@@ -82,8 +82,8 @@ jobs:
             echo "$1 : $actual (attendu $3)"
             test "$actual" = "$3"
           }
-          check "Tables" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()" 24
+          check "Tables" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()" 25
           check "Table etudiants" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'etudiants'" 0
           check "Affectations" "SELECT COUNT(*) FROM affectations" 108
           check "Questions" "SELECT COUNT(*) FROM questions" 50
-          check "Comptes" "SELECT COUNT(*) FROM users" 6
+          check "Comptes" "SELECT COUNT(*) FROM users" 2

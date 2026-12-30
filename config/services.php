@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'evaluation' => [
+        'token_pepper' => env('UTT_TOKEN_HMAC_PEPPER'),
+    ],
+
 ];

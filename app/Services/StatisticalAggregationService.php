@@ -154,6 +154,168 @@ class StatisticalAggregationService
     }
 
     /**
+     * Agrégation consolidée par grande rubrique pédagogique (Volet A).
+     * Protection anti-différenciation k-anonymat : seuls les cours ayant N >= seuil_k_anonymat sont agrégés.
+     *
+     * @return array{
+     *     cours_total: int,
+     *     cours_retenus: int,
+     *     cours_masques_k: int,
+     *     seuil_k: int,
+     *     rubriques: list<array{
+     *         code: string,
+     *         libelle: string,
+     *         n1: int,
+     *         n2: int,
+     *         n3: int,
+     *         n4: int,
+     *         na: int,
+     *         nq: int,
+     *         satisfaction_pct: float,
+     *         moyenne: float|null
+     *     }>
+     * }
+     */
+    public function agregerParRubrique(Campagne $campagne, ?int $filiereId = null): array
+    {
+        $affQuery = $campagne->affectations()->with('ecue');
+        if ($filiereId !== null) {
+            $affQuery->where(function ($q) use ($filiereId): void {
+                $q->where('affectations.filiere_id', $filiereId)
+                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $filiereId));
+            });
+        }
+
+        $affectationIds = $affQuery->pluck('affectations.id')->all();
+        $seuilK = $campagne->seuil_k_anonymat;
+
+        if ($affectationIds === []) {
+            return [
+                'cours_total' => 0,
+                'cours_retenus' => 0,
+                'cours_masques_k' => 0,
+                'seuil_k' => $seuilK,
+                'rubriques' => [],
+            ];
+        }
+
+        $soumissionsParAff = SoumissionAnonyme::query()
+            ->where('campagne_id', $campagne->id)
+            ->where('type_volet', EmargementJeton::VOLET_ECUE)
+            ->whereIn('affectation_id', $affectationIds)
+            ->get(['id', 'affectation_id'])
+            ->groupBy('affectation_id');
+
+        $retainedSubmissionIds = [];
+        $coursRetenus = 0;
+        $coursMasquesK = 0;
+
+        foreach ($affectationIds as $affId) {
+            $group = $soumissionsParAff->get($affId, collect());
+            if ($group->count() >= $seuilK) {
+                $coursRetenus++;
+                foreach ($group as $s) {
+                    $retainedSubmissionIds[] = $s->id;
+                }
+            } else {
+                $coursMasquesK++;
+            }
+        }
+
+        if ($retainedSubmissionIds === []) {
+            return [
+                'cours_total' => count($affectationIds),
+                'cours_retenus' => 0,
+                'cours_masques_k' => $coursMasquesK,
+                'seuil_k' => $seuilK,
+                'rubriques' => [],
+            ];
+        }
+
+        $questions = Question::query()
+            ->where('is_active', true)
+            ->where('type_reponse', Question::TYPE_LIKERT)
+            ->whereIn('volet', [Question::VOLET_ECUE_CAMES, Question::VOLET_ECUE_ITER, Question::VOLET_ECUE_TP])
+            ->orderBy('ordre_affichage')
+            ->get()
+            ->keyBy('id');
+
+        $details = ReponseDetail::query()
+            ->whereIn('soumission_id', $retainedSubmissionIds)
+            ->whereIn('question_id', $questions->keys()->all())
+            ->get(['question_id', 'valeur_numerique']);
+
+        $buckets = [];
+        foreach ($questions as $q) {
+            $rub = $q->rubrique_cames ?: 'APPROFONDISSEMENT_ITER';
+            if (! isset($buckets[$rub])) {
+                $buckets[$rub] = ['n1' => 0, 'n2' => 0, 'n3' => 0, 'n4' => 0, 'na' => 0];
+            }
+        }
+
+        foreach ($details as $row) {
+            /** @var Question|null $q */
+            $q = $questions->get($row->question_id);
+            if ($q === null) {
+                continue;
+            }
+            $rub = $q->rubrique_cames ?: 'APPROFONDISSEMENT_ITER';
+            if ($row->valeur_numerique === null) {
+                $buckets[$rub]['na']++;
+            } elseif (in_array($row->valeur_numerique, [1, 2, 3, 4], true)) {
+                $buckets[$rub]['n'.$row->valeur_numerique]++;
+            }
+        }
+
+        $rubriques = [];
+        foreach ($buckets as $code => $counts) {
+            $nq = $counts['n1'] + $counts['n2'] + $counts['n3'] + $counts['n4'];
+            // Protection k-anonymat contre les rubriques clairsemées (ex. nombreuses réponses « Sans objet »)
+            if ($nq < $seuilK) {
+                continue;
+            }
+
+            $moyenne = round((1 * $counts['n1'] + 2 * $counts['n2'] + 3 * $counts['n3'] + 4 * $counts['n4']) / $nq, 2);
+            $satisfactionPct = round((($counts['n3'] + $counts['n4']) / $nq) * 100, 1);
+
+            $rubriques[] = [
+                'code' => $code,
+                'libelle' => $this->formatRubriqueLabel($code),
+                'n1' => $counts['n1'],
+                'n2' => $counts['n2'],
+                'n3' => $counts['n3'],
+                'n4' => $counts['n4'],
+                'na' => $counts['na'],
+                'nq' => $nq,
+                'satisfaction_pct' => $satisfactionPct,
+                'moyenne' => $moyenne,
+            ];
+        }
+
+        return [
+            'cours_total' => count($affectationIds),
+            'cours_retenus' => $coursRetenus,
+            'cours_masques_k' => $coursMasquesK,
+            'seuil_k' => $seuilK,
+            'rubriques' => $rubriques,
+        ];
+    }
+
+    private function formatRubriqueLabel(string $code): string
+    {
+        return match (mb_strtoupper(trim($code))) {
+            '1. CONTENU' => '1. Contenu du cours',
+            '2. DÉROULEMENT' => '2. Déroulement & rythme',
+            '3. ACTIVITÉS (TD, TP, TPE, PROJET)' => '3. Activités (TD, TP, TPE, Projet)',
+            '4. PRÉSENTATION ET INTERACTION' => '4. Présentation & interaction',
+            '5. APPRÉCIATION GLOBALE' => '5. Appréciation globale',
+            'COMPLÉMENTS ITER' => 'Compléments ITER',
+            'TRAVAUX PRATIQUES (TP)' => 'Travaux pratiques (TP)',
+            default => trim($code),
+        };
+    }
+
+    /**
      * @param  Collection<int, SoumissionAnonyme>  $soumissions
      * @param  Collection<int, Question>  $questions
      * @return array<string, mixed>

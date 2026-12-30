@@ -30,18 +30,21 @@ class ResultatsController extends Controller
 
     public function index(Request $request, Campagne $campagne): View
     {
+        Campagne::cloturerCampagnesExpirees();
+        $campagne->refresh();
+
         $user = $request->user();
         $campagne->load(['anneeAcademique', 'classes']);
         $filieres = Filiere::orderBy('code')->get();
-        $filiereId = $request->query('filiere_id');
+        $rawFiliereId = (string) $request->query('filiere_id', '');
+        $filiereId = ($rawFiliereId !== '' && ctype_digit($rawFiliereId)) ? $rawFiliereId : null;
 
         $affQuery = $campagne->affectations()
             ->with(['classe.filiere', 'filiere', 'ecue.ue', 'enseignant', 'salle', 'ficheSequence'])
             ->orderBy('affectations.classe_id')
             ->orderBy('affectations.ecue_id');
 
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $affQuery->where(function ($q) use ($user): void {
                 $q->where('affectations.filiere_id', $user->filiere_id)
                     ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $user->filiere_id));
@@ -55,10 +58,61 @@ class ResultatsController extends Controller
         }
 
         $rows = [];
+        $coursPublies = 0;
+        $coursMasquesK = 0;
+        $alertesParticipation = 0;
+        $fichesDeposees = 0;
+
         foreach ($affQuery->get() as $aff) {
+            $st = $this->stats->agregerAffectation($campagne, $aff, false);
             $rows[] = [
                 'affectation' => $aff,
-                'stats' => $this->stats->agregerAffectation($campagne, $aff, false),
+                'stats' => $st,
+            ];
+
+            if ($st['masque_k_anonymat']) {
+                $coursMasquesK++;
+            } else {
+                $coursPublies++;
+            }
+
+            if ($st['alerte_participation']) {
+                $alertesParticipation++;
+            }
+
+            if ($aff->ficheSequence && $aff->ficheSequence->statut_depot !== 'non_deposee') {
+                $fichesDeposees++;
+            }
+        }
+
+        $rubriquesStats = $this->stats->agregerParRubrique($campagne, $filiereId ? (int) $filiereId : null);
+        $chartRubriquesConfig = null;
+        if ($rubriquesStats['rubriques'] !== []) {
+            $chartRubriquesConfig = [
+                'type' => 'bar',
+                'data' => [
+                    'labels' => collect($rubriquesStats['rubriques'])->pluck('libelle')->all(),
+                    'datasets' => [[
+                        'label' => 'Satisfaction positive (%)',
+                        'data' => collect($rubriquesStats['rubriques'])->pluck('satisfaction_pct')->all(),
+                        'backgroundColor' => collect($rubriquesStats['rubriques'])
+                            ->map(fn (array $r): string => $r['satisfaction_pct'] >= 75 ? '#166534' : ($r['satisfaction_pct'] >= 50 ? '#D97706' : '#7F1D1D'))
+                            ->all(),
+                        'borderRadius' => 5,
+                        'maxBarThickness' => 38,
+                    ]],
+                ],
+                'options' => [
+                    'responsive' => true,
+                    'maintainAspectRatio' => false,
+                    'plugins' => [
+                        'legend' => ['display' => false],
+                    ],
+                    'scales' => [
+                        'x' => ['grid' => ['display' => false]],
+                        'y' => ['beginAtZero' => true, 'max' => 100],
+                    ],
+                ],
             ];
         }
 
@@ -72,6 +126,15 @@ class ResultatsController extends Controller
             'filiereId' => $filiereId,
             'rows' => $rows,
             'voletB' => $voletB,
+            'rubriquesStats' => $rubriquesStats,
+            'chartRubriquesConfig' => $chartRubriquesConfig,
+            'kpis' => [
+                'total_cours' => count($rows),
+                'cours_publies' => $coursPublies,
+                'cours_masques_k' => $coursMasquesK,
+                'alertes_participation' => $alertesParticipation,
+                'fiches_deposees' => $fichesDeposees,
+            ],
         ]);
     }
 
@@ -83,7 +146,7 @@ class ResultatsController extends Controller
         abort_unless($user->canAccessAffectation($affectation), 403, 'Accès restreint à votre filière.');
 
         $affectation->load(['classe.filiere', 'filiere', 'ecue.ue', 'enseignant', 'salle', 'ficheSequence.controlePar']);
-        $agg = $this->stats->agregerAffectation($campagne, $affectation, ! $user->isCiaq());
+        $agg = $this->stats->agregerAffectation($campagne, $affectation, true);
 
         $chartConfig = null;
         if (! $agg['masque_k_anonymat'] && $agg['questions'] !== []) {
@@ -94,14 +157,21 @@ class ResultatsController extends Controller
                     'datasets' => [[
                         'label' => 'Satisfaction positive (%)',
                         'data' => collect($agg['questions'])->pluck('satisfaction_pct')->all(),
-                        'backgroundColor' => '#166534',
-                        'borderRadius' => 3,
+                        'backgroundColor' => collect($agg['questions'])
+                            ->map(fn (array $q): string => $q['satisfaction_pct'] >= 75 ? '#166534' : ($q['satisfaction_pct'] >= 50 ? '#D97706' : '#7F1D1D'))
+                            ->all(),
+                        'borderRadius' => 4,
+                        'maxBarThickness' => 28,
                     ]],
                 ],
                 'options' => [
                     'responsive' => true,
+                    'maintainAspectRatio' => false,
                     'plugins' => ['legend' => ['display' => false]],
-                    'scales' => ['y' => ['beginAtZero' => true, 'max' => 100]],
+                    'scales' => [
+                        'x' => ['grid' => ['display' => false]],
+                        'y' => ['beginAtZero' => true, 'max' => 100],
+                    ],
                 ],
             ];
         }
@@ -117,19 +187,48 @@ class ResultatsController extends Controller
     public function showSemestriel(Request $request, Campagne $campagne): View
     {
         $user = $request->user();
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $filiereId = $user->filiere_id;
         } else {
-            $filiereId = $request->query('filiere_id') ? (int) $request->query('filiere_id') : null;
+            $raw = (string) $request->query('filiere_id', '');
+            $filiereId = ($raw !== '' && ctype_digit($raw)) ? (int) $raw : null;
         }
         $agg = $this->stats->agregerVoletSemestriel($campagne, $filiereId);
+
+        $chartSemestrielConfig = null;
+        if (! $agg['masque_k_anonymat'] && $agg['questions'] !== []) {
+            $chartSemestrielConfig = [
+                'type' => 'bar',
+                'data' => [
+                    'labels' => collect($agg['questions'])->pluck('code')->all(),
+                    'datasets' => [[
+                        'label' => 'Satisfaction positive (%)',
+                        'data' => collect($agg['questions'])->pluck('satisfaction_pct')->all(),
+                        'backgroundColor' => collect($agg['questions'])
+                            ->map(fn (array $q): string => $q['volet'] === 'infra' ? '#B45309' : '#7F1D1D')
+                            ->all(),
+                        'borderRadius' => 4,
+                        'maxBarThickness' => 30,
+                    ]],
+                ],
+                'options' => [
+                    'responsive' => true,
+                    'maintainAspectRatio' => false,
+                    'plugins' => ['legend' => ['display' => false]],
+                    'scales' => [
+                        'x' => ['grid' => ['display' => false]],
+                        'y' => ['beginAtZero' => true, 'max' => 100],
+                    ],
+                ],
+            ];
+        }
 
         return view('admin.resultats.semestriel', [
             'campagne' => $campagne,
             'filieres' => Filiere::orderBy('code')->get(),
             'filiereId' => $filiereId,
             'agg' => $agg,
+            'chartSemestrielConfig' => $chartSemestrielConfig,
         ]);
     }
 
@@ -142,7 +241,11 @@ class ResultatsController extends Controller
         if ($soumission->affectation !== null) {
             abort_unless($user->canAccessAffectation($soumission->affectation), 403, 'Accès restreint à votre filière.');
         } else {
-            abort_unless($user->isDirection() || $soumission->filiere_id === $user->filiere_id, 403, 'Accès restreint à votre filière.');
+            abort_unless(
+                $user->isDirection() || ($user->isEvaluateur() && ($user->filiere_id === null || $soumission->filiere_id === $user->filiere_id)),
+                403,
+                'Accès restreint à votre filière.'
+            );
         }
 
         $reponseDetail->update([
@@ -166,8 +269,7 @@ class ResultatsController extends Controller
     public function exportCiaqPdf(Request $request, Campagne $campagne): Response
     {
         $user = $request->user();
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $filiereId = $user->filiere_id;
         } else {
             $filiereId = $request->query('filiere_id') ? (int) $request->query('filiere_id') : null;
@@ -185,8 +287,7 @@ class ResultatsController extends Controller
     public function exportExcel(Request $request, Campagne $campagne): BinaryFileResponse
     {
         $user = $request->user();
-        if ($user->isEvaluateur()) {
-            abort_if($user->filiere_id === null, 403, 'Aucune filière n’est rattachée à votre compte évaluateur.');
+        if ($user->isEvaluateur() && $user->filiere_id !== null) {
             $filiereId = $user->filiere_id;
         } else {
             $filiereId = $request->query('filiere_id') ? (int) $request->query('filiere_id') : null;

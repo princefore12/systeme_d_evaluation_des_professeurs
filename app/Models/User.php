@@ -10,26 +10,20 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * Comptes back-office uniquement (4 rôles RBAC).
- * Aucun compte enseignant ni étudiant n'est autorisé (Q18, Q19 : JAMAIS, Q20 : NON).
+ * Comptes back-office uniquement (2 rôles RBAC : Directeur ITER & Responsable de Filière ITER).
+ * Aucun compte enseignant ni étudiant n'est autorisé.
  */
 class User extends Authenticatable
 {
     use Notifiable;
 
-    public const ROLE_ADMIN_SCOLARITE = 'admin_scolarite';
-
     public const ROLE_DIRECTION_ITER = 'direction_iter';
 
     public const ROLE_EVALUATEUR = 'evaluateur_responsable';
 
-    public const ROLE_CIAQ = 'ciaq';
-
     public const ROLES = [
-        self::ROLE_ADMIN_SCOLARITE,
         self::ROLE_DIRECTION_ITER,
         self::ROLE_EVALUATEUR,
-        self::ROLE_CIAQ,
     ];
 
     protected $fillable = [
@@ -92,28 +86,23 @@ class User extends Authenticatable
         return $this->role === self::ROLE_DIRECTION_ITER;
     }
 
-    public function isAdminScolarite(): bool
-    {
-        return $this->role === self::ROLE_ADMIN_SCOLARITE;
-    }
-
     public function isEvaluateur(): bool
     {
         return $this->role === self::ROLE_EVALUATEUR;
     }
 
-    public function isCiaq(): bool
-    {
-        return $this->role === self::ROLE_CIAQ;
-    }
-
     public function canAccessAffectation(Affectation $affectation): bool
     {
-        if ($this->isDirection() || $this->isCiaq()) {
+        if ($this->isDirection()) {
             return true;
         }
 
-        if ($this->isEvaluateur() && $this->filiere_id !== null) {
+        if ($this->isEvaluateur()) {
+            // RF général ITER (filiere_id = null) : accès complet à TC, I, IMT et EEA (L1 à L3)
+            if ($this->filiere_id === null) {
+                return true;
+            }
+
             if ($affectation->filiere_id === $this->filiere_id) {
                 return true;
             }
@@ -142,10 +131,8 @@ class User extends Authenticatable
     public function roleLabel(): string
     {
         return match ($this->role) {
-            self::ROLE_ADMIN_SCOLARITE => 'Admin Scolarité',
-            self::ROLE_DIRECTION_ITER => 'Direction ITER',
-            self::ROLE_EVALUATEUR => 'Évaluateur / Resp. Filière',
-            self::ROLE_CIAQ => 'Cellule Qualité CIAQ',
+            self::ROLE_DIRECTION_ITER => 'Directeur ITER',
+            self::ROLE_EVALUATEUR => 'Responsable de Filière ITER',
             default => $this->role,
         };
     }
