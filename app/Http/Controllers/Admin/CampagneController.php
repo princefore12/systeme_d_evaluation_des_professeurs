@@ -221,6 +221,17 @@ class CampagneController extends Controller
                     'epuise_date' => now()->toDateString(),
                 ]);
 
+            // Remplacer tout éventuel hash hérité (SHA-256 non salé) par un HMAC aléatoire non inversible
+            $legacyIds = JetonEvaluation::where('campagne_id', $locked->id)
+                ->where('is_hmac_peppered', false)
+                ->pluck('id');
+            foreach ($legacyIds as $legacyId) {
+                JetonEvaluation::whereKey($legacyId)->update([
+                    'token_hash' => hash_hmac('sha256', bin2hex(random_bytes(32)), JetonEvaluation::resolveTokenPepper()),
+                    'is_hmac_peppered' => true,
+                ]);
+            }
+
             return true;
         });
 
@@ -237,22 +248,102 @@ class CampagneController extends Controller
     {
         abort_unless($campagne->classes()->where('classes.id', $classe->id)->exists(), 404);
 
+        $user = $request->user();
+        abort_unless(
+            $user->isDirection() || $user->filiere_id === null || $classe->filiere_id === $user->filiere_id,
+            403,
+            'Vous ne pouvez générer des coupons que pour les classes de votre filière.',
+        );
+
         if ($campagne->cloturerSiExpiree()) {
             $campagne->refresh();
         }
 
-        if (! $campagne->estOuverte()) {
-            return back()->withErrors(['campagne' => 'La campagne doit être ouverte avant de générer des coupons.']);
-        }
-
-        $effectifParDefaut = $campagne->effectifAttenduPourClasse($classe->id);
         $data = $request->validate([
             'quantite' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
-        $quantite = (int) ($data['quantite'] ?? max(1, $effectifParDefaut));
 
-        $lot = $this->voteService->genererLotJetons($campagne, $classe, $quantite);
-        $pdfBinary = $this->couponPdfService->renderPdf($campagne, $classe, $lot['lot_reference'], $lot['codes']);
+        /** @var array{error?: array<string, string>, lot?: array{lot_reference: string, codes: list<string>}, quantite?: int, pdf?: string, mode_emission?: string} $txResult */
+        $txResult = DB::transaction(function () use ($campagne, $classe, $data): array {
+            /** @var Campagne $locked */
+            $locked = Campagne::whereKey($campagne->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->estOuverte()) {
+                return ['error' => ['campagne' => 'La campagne doit être ouverte avant de générer des coupons.']];
+            }
+
+            $effectifAttendu = $locked->effectifAttenduPourClasse($classe->id);
+            $marge = Campagne::margeRemplacementJetons($effectifAttendu);
+            $plafondEmission = Campagne::plafondEmissionJetons($effectifAttendu);
+            $dejaEmis = JetonEvaluation::where('campagne_id', $locked->id)
+                ->where('classe_id', $classe->id)
+                ->count();
+
+            $modeEmission = $dejaEmis < $effectifAttendu ? 'initial' : 'secours_remplacement';
+            $maxTirage = $modeEmission === 'initial'
+                ? max(0, $effectifAttendu - $dejaEmis)
+                : max(0, $plafondEmission - $dejaEmis);
+
+            $quantite = (int) ($data['quantite'] ?? ($dejaEmis === 0 ? max(1, $effectifAttendu) : 1));
+
+            if ($maxTirage < 1 || $quantite > $maxTirage) {
+                if ($modeEmission === 'initial') {
+                    return [
+                        'error' => [
+                            'quantite' => sprintf(
+                                'Au tirage initial pour %s, vous ne pouvez émettre que jusqu’à l’effectif attendu (%d). Déjà émis : %d — reste initial : %d. Les +%d coupons de remplacement ne s’impriment qu’ensuite en cas de perte.',
+                                $classe->code,
+                                $effectifAttendu,
+                                $dejaEmis,
+                                $maxTirage,
+                                $marge,
+                            ),
+                        ],
+                    ];
+                }
+
+                return [
+                    'error' => [
+                        'quantite' => sprintf(
+                            'Plafond d’émission dépassé pour %s : effectif attendu de %d (+%d coupons de remplacement autorisés en cas de perte, soit %d au maximum). Déjà émis : %d — reste disponible : %d.',
+                            $classe->code,
+                            $effectifAttendu,
+                            $marge,
+                            $plafondEmission,
+                            $dejaEmis,
+                            $maxTirage,
+                        ),
+                    ],
+                ];
+            }
+
+            $lot = $this->voteService->genererLotJetons($locked, $classe, $quantite);
+
+            return [
+                'lot' => $lot,
+                'quantite' => $quantite,
+                'mode_emission' => $modeEmission,
+            ];
+        });
+
+        if (isset($txResult['error'])) {
+            return back()->withErrors($txResult['error']);
+        }
+
+        $lot = $txResult['lot'];
+        $quantite = $txResult['quantite'];
+        $modeEmission = $txResult['mode_emission'];
+
+        // Rendu PDF hors verrou SQL (évite de bloquer les votes concurrents) avec compensation en cas d'erreur DomPDF
+        try {
+            $pdfBinary = $this->couponPdfService->renderPdf($campagne, $classe, $lot['lot_reference'], $lot['codes']);
+        } catch (\Throwable $e) {
+            JetonEvaluation::where('campagne_id', $campagne->id)
+                ->where('lot_reference', $lot['lot_reference'])
+                ->delete();
+
+            throw $e;
+        }
 
         $this->auditLogger->log(
             'generer_coupons_jetons',
@@ -263,6 +354,7 @@ class CampagneController extends Controller
                 'classe' => $classe->code,
                 'lot_reference' => $lot['lot_reference'],
                 'quantite' => $quantite,
+                'mode_emission' => $modeEmission,
             ],
             $request,
         );
@@ -270,6 +362,9 @@ class CampagneController extends Controller
         return response($pdfBinary, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="coupons-'.$classe->code.'-'.$lot['lot_reference'].'.pdf"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -325,6 +420,7 @@ class CampagneController extends Controller
     public function updateContexte(Request $request, Campagne $campagne, Affectation $affectation): RedirectResponse
     {
         abort_unless($campagne->affectations()->where('affectations.id', $affectation->id)->exists(), 404);
+        abort_unless($request->user()->canAccessAffectation($affectation), 403);
 
         $data = $request->validate([
             'contexte_notes' => ['nullable', 'string', 'max:2000'],

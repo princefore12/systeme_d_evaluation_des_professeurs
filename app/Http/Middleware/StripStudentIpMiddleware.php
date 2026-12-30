@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\JetonEvaluation;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +22,14 @@ class StripStudentIpMiddleware
         $isEvaluer = $request->is('evaluer', 'evaluer/*');
 
         if ($isEvaluer) {
+            // Seau réseau pseudonymisé à clé horaire tournante HKDF (zéro IP brute transmise ou stockée ;
+            // protégé contre une éventuelle double exécution après écrasement de REMOTE_ADDR).
+            if (! $request->attributes->has('ephemeral_rl_bucket')) {
+                $hourlyKey = hash_hkdf('sha256', JetonEvaluation::resolveTokenPepper(), 32, 'utt-ephemeral-rl-'.now()->format('Y-m-d-H'));
+                $netBucket = substr(hash_hmac('sha256', (string) $request->server->get('REMOTE_ADDR', '0.0.0.0'), $hourlyKey), 0, 16);
+                $request->attributes->set('ephemeral_rl_bucket', $netBucket);
+            }
+
             $request->server->set('REMOTE_ADDR', '0.0.0.0');
             foreach ([
                 'HTTP_USER_AGENT',

@@ -103,7 +103,7 @@
 
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <!-- Classes participantes & Coupons PDF/QR -->
-            <x-card title="Classes participantes &amp; Coupons PDF/QR"
+            <x-card title="Classes participantes & Coupons PDF/QR"
                     subtitle="Impression de jetons jetables sans nom ni numéro matricule">
                 <div class="space-y-3.5">
                     @foreach ($campagne->classes as $cl)
@@ -111,6 +111,18 @@
                             $jStat = $jetonsStats->get($cl->id);
                             $totalJetons = (int) ($jStat->total ?? 0);
                             $epuisesJetons = (int) ($jStat->epuises ?? 0);
+                            $effectifAttendu = (int) $cl->pivot->effectif_attendu;
+                            $margeRemplacement = \App\Models\Campagne::margeRemplacementJetons($effectifAttendu);
+                            $plafondJetons = \App\Models\Campagne::plafondEmissionJetons($effectifAttendu);
+                            $restantJetons = max(0, $plafondJetons - $totalJetons);
+                            $maxParTirage = $totalJetons < $effectifAttendu
+                                ? ($effectifAttendu - $totalJetons)
+                                : $restantJetons;
+                            $quantiteSuggeree = $totalJetons === 0
+                                ? min($effectifAttendu, $maxParTirage)
+                                : ($totalJetons < $effectifAttendu
+                                    ? $maxParTirage
+                                    : min(1, $maxParTirage));
                             $ratio = $totalJetons > 0 ? number_format($epuisesJetons / $totalJetons, 4, '.', '') : '0';
                             $pct = $totalJetons > 0 ? (int) round(($epuisesJetons / $totalJetons) * 100) : 0;
                         @endphp
@@ -121,25 +133,34 @@
                                         <span class="font-mono text-primary">{{ $cl->code }}</span> — {{ $cl->intitule }}
                                     </p>
                                     <p class="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                                        Effectif attendu : <strong class="text-foreground">{{ $cl->pivot->effectif_attendu }}</strong>
+                                        Effectif attendu : <strong class="text-foreground">{{ $effectifAttendu }}</strong>
                                         · Émis : <strong class="text-foreground">{{ $totalJetons }}</strong>
                                         · Utilisés : <strong class="text-success">{{ $epuisesJetons }}</strong>
                                     </p>
+                                    <p class="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                                        Urne bloquée à <strong class="text-foreground">{{ $effectifAttendu }}</strong> répondant(s) max
+                                        · Marge perte : <strong class="text-foreground">+{{ $margeRemplacement }}</strong>
+                                        ({{ $restantJetons }} restant(s) sur {{ $plafondJetons }})
+                                    </p>
                                 </div>
 
-                                @if ($campagne->estOuverte() && auth()->user()->hasRole('direction_iter', 'evaluateur_responsable'))
-                                    <form method="POST" action="{{ route('admin.campagnes.coupons', [$campagne, $cl]) }}" class="flex items-center gap-2">
-                                        @csrf
-                                        <label for="qte_{{ $cl->id }}" class="sr-only">Quantité de coupons pour {{ $cl->code }}</label>
-                                        <input id="qte_{{ $cl->id }}"
-                                               type="number"
-                                               name="quantite"
-                                               min="1"
-                                               max="1000"
-                                               value="{{ $cl->pivot->effectif_attendu }}"
-                                               class="min-h-8.5 w-18 rounded-lg border border-border bg-surface px-2.5 py-1 text-center font-mono text-xs font-semibold">
-                                        <x-button type="submit" size="sm">Coupons PDF</x-button>
-                                    </form>
+                                @if ($campagne->estOuverte() && (auth()->user()->isDirection() || auth()->user()->filiere_id === null || $cl->filiere_id === auth()->user()->filiere_id))
+                                    @if ($restantJetons > 0)
+                                        <form method="POST" action="{{ route('admin.campagnes.coupons', [$campagne, $cl]) }}" class="flex items-center gap-2">
+                                            @csrf
+                                            <label for="qte_{{ $cl->id }}" class="sr-only">Quantité de coupons pour {{ $cl->code }}</label>
+                                            <input id="qte_{{ $cl->id }}"
+                                                   type="number"
+                                                   name="quantite"
+                                                   min="1"
+                                                   max="{{ min($maxParTirage, 1000) }}"
+                                                   value="{{ $quantiteSuggeree }}"
+                                                   class="min-h-8.5 w-18 rounded-lg border border-border bg-surface px-2.5 py-1 text-center font-mono text-xs font-semibold">
+                                            <x-button type="submit" size="sm">{{ $totalJetons < $effectifAttendu ? 'Coupons PDF' : 'Secours PDF' }}</x-button>
+                                        </form>
+                                    @else
+                                        <x-badge variant="neutral">Plafond d’émission atteint ({{ $plafondJetons }}/{{ $plafondJetons }})</x-badge>
+                                    @endif
                                 @endif
                             </div>
 

@@ -127,6 +127,11 @@ class TokenVoteController extends Controller
                 ->with('info', 'Cet enseignement a déjà été évalué avec ce coupon.');
         }
 
+        if (! empty($entry['quota_atteint'])) {
+            return redirect()->route('evaluer.tableau')
+                ->with('info', 'L’effectif maximal de réponses attendu pour votre classe est déjà atteint sur cet enseignement.');
+        }
+
         $affectation->loadMissing(['ecue.ue', 'enseignant', 'salle', 'classe']);
         $questions = Question::voletEcue($affectation->ecue->requiertBlocTp())->get();
 
@@ -169,8 +174,15 @@ class TokenVoteController extends Controller
         } catch (ValidationException $e) {
             if (array_key_exists('code', $e->errors())) {
                 $request->session()->forget(self::SESSION_KEY);
+                $msg = (string) ($e->errors()['code'][0] ?? '');
 
-                return redirect()->route('evaluer.index')->withErrors($e->errors());
+                return redirect()->route('evaluer.index')
+                    ->withErrors($e->errors())
+                    ->with('coupon_error_title', $this->resolveCouponErrorTitle($msg));
+            }
+
+            if (array_key_exists('quota', $e->errors())) {
+                return redirect()->route('evaluer.tableau')->withErrors($e->errors());
             }
 
             return redirect()->route('evaluer.ecue.form', $affectation)
@@ -208,6 +220,11 @@ class TokenVoteController extends Controller
         if ($status['volet_semestriel_evalue']) {
             return redirect()->route('evaluer.tableau')
                 ->with('info', 'Le volet Organisation & Infrastructures a déjà été soumis avec ce coupon.');
+        }
+
+        if (! empty($status['volet_semestriel_quota_atteint'])) {
+            return redirect()->route('evaluer.tableau')
+                ->with('info', 'L’effectif maximal de réponses attendu pour votre classe est déjà atteint sur ce volet.');
         }
 
         $questions = Question::voletSemestriel()->get();
@@ -251,8 +268,15 @@ class TokenVoteController extends Controller
         } catch (ValidationException $e) {
             if (array_key_exists('code', $e->errors())) {
                 $request->session()->forget(self::SESSION_KEY);
+                $msg = (string) ($e->errors()['code'][0] ?? '');
 
-                return redirect()->route('evaluer.index')->withErrors($e->errors());
+                return redirect()->route('evaluer.index')
+                    ->withErrors($e->errors())
+                    ->with('coupon_error_title', $this->resolveCouponErrorTitle($msg));
+            }
+
+            if (array_key_exists('quota', $e->errors())) {
+                return redirect()->route('evaluer.tableau')->withErrors($e->errors());
             }
 
             return redirect()->route('evaluer.semestriel.form')
@@ -298,6 +322,10 @@ class TokenVoteController extends Controller
     {
         $lower = mb_strtolower($message);
 
+        if (str_contains($lower, 'quota') || str_contains($lower, 'effectif')) {
+            return 'Effectif de la classe atteint';
+        }
+
         if (str_contains($lower, 'épuisé') || str_contains($lower, 'utilisé')) {
             return 'Coupon déjà utilisé';
         }
@@ -331,8 +359,11 @@ class TokenVoteController extends Controller
             return $this->voteService->verifierJeton($code);
         } catch (ValidationException $e) {
             $request->session()->forget(self::SESSION_KEY);
+            $msg = (string) ($e->errors()['code'][0] ?? '');
 
-            return redirect()->route('evaluer.index')->withErrors($e->errors());
+            return redirect()->route('evaluer.index')
+                ->withErrors($e->errors())
+                ->with('coupon_error_title', $this->resolveCouponErrorTitle($msg));
         }
     }
 }

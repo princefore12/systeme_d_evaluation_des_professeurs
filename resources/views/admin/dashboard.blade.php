@@ -54,7 +54,7 @@
             </x-slot:icon>
         </x-stat-card>
 
-        <x-stat-card label="Classes &amp; Salles"
+        <x-stat-card label="Classes & Salles"
                      :value="$counts['classes'].' / '.$counts['salles']"
                      hint="Campus Marcory Zone 4C"
                      accent="success"
@@ -67,7 +67,7 @@
 
     <!-- Rangée analytique 1 : Graphique principal barres groupées + Indicateurs RBAC -->
     <div class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <x-card title="Couverture des enseignements &amp; fiches de séquence par classe"
+        <x-card title="Couverture des enseignements & fiches de séquence par classe"
                 subtitle="Référentiel 2026–2027 (tronc commun L1 et spécialités I, IMT, EEA)"
                 :badge="$counts['affectations'].' cours'"
                 class="lg:col-span-2">

@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasRandomBigIntPrimaryKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Trace anti-double-vote uniquement (DATE tronquée sans heure, AUCUNE FK vers soumissions_anonymes).
+ * Trace anti-double-vote uniquement (DATE tronquée sans heure, PK aléatoire non séquentielle, AUCUNE FK vers soumissions_anonymes).
  */
 class EmargementJeton extends Model
 {
+    use HasRandomBigIntPrimaryKey;
+
     protected $table = 'emargements_jeton';
+
+    public $incrementing = false;
+
+    protected $keyType = 'int';
 
     public $timestamps = false;
 
@@ -21,6 +28,7 @@ class EmargementJeton extends Model
     public const VOLET_SEMESTRIEL = 'semestriel';
 
     protected $fillable = [
+        'id',
         'jeton_id',
         'campagne_id',
         'type_volet',

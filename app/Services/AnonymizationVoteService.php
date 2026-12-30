@@ -29,7 +29,7 @@ class AnonymizationVoteService
 
     /**
      * Génère un lot de coupons jetables et retourne les codes en clair uniquement en mémoire
-     * pour impression PDF/QR immédiate. Seul le SHA-256 est stocké en base.
+     * pour impression PDF/QR immédiate. Seul le HMAC-SHA256 poivré est stocké en base.
      *
      * @return array{lot_reference: string, codes: list<string>}
      */
@@ -41,7 +41,8 @@ class AnonymizationVoteService
             ]);
         }
 
-        $lotRef = 'LOT-'.$campagne->id.'-'.strtoupper(Str::slug($classe->code, '')).'-'.now()->format('YmdHis');
+        $classSlug = substr(strtoupper(Str::slug($classe->code, '')), 0, 10);
+        $lotRef = 'LOT-'.$campagne->id.'-'.$classSlug.'-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4));
         $today = now()->toDateString();
         $plainCodes = [];
         $rows = [];
@@ -60,6 +61,7 @@ class AnonymizationVoteService
                 $plainCodes[] = $this->formatCode($raw);
                 $rows[] = [
                     'token_hash' => $hash,
+                    'is_hmac_peppered' => true,
                     'campagne_id' => $campagne->id,
                     'classe_id' => $classe->id,
                     'lot_reference' => $lotRef,
@@ -87,9 +89,10 @@ class AnonymizationVoteService
      *     jeton: JetonEvaluation,
      *     campagne: Campagne,
      *     classe: Classe,
-     *     affectations: Collection<int, array{affectation: Affectation, deja_evalue: bool}>,
+     *     affectations: Collection<int, array{affectation: Affectation, deja_evalue: bool, quota_atteint: bool}>,
      *     volet_semestriel_ouvert: bool,
      *     volet_semestriel_evalue: bool,
+     *     volet_semestriel_quota_atteint: bool,
      *     volets_restants: int
      * }
      */
@@ -110,10 +113,7 @@ class AnonymizationVoteService
 
         Campagne::cloturerCampagnesExpirees();
 
-        $hash = JetonEvaluation::hashCode($normalized);
-        $jeton = JetonEvaluation::with(['campagne', 'classe.filiere', 'emargements'])
-            ->where('token_hash', $hash)
-            ->first();
+        $jeton = JetonEvaluation::findByRawCode($normalized, ['campagne', 'classe.filiere', 'emargements']);
 
         if (! $jeton) {
             throw ValidationException::withMessages([
@@ -133,7 +133,29 @@ class AnonymizationVoteService
             ]);
         }
 
-        return $this->buildJetonStatus($jeton);
+        $effectifAttendu = $jeton->campagne->effectifAttenduPourClasse($jeton->classe_id);
+        if ($this->isNewCouponBlockedByClassQuota($jeton->campagne, $jeton, $effectifAttendu)) {
+            throw ValidationException::withMessages([
+                'code' => sprintf(
+                    'Le quota maximal de participants de la classe %s (%d évaluations attendues) est déjà atteint. Les coupons supplémentaires de remplacement ne sont plus acceptés.',
+                    $jeton->classe->code,
+                    $effectifAttendu,
+                ),
+            ]);
+        }
+
+        $status = $this->buildJetonStatus($jeton);
+        if ($status['volets_restants'] === 0) {
+            throw ValidationException::withMessages([
+                'code' => sprintf(
+                    'Le quota maximal d’évaluations attendu pour la classe %s (%d répondants) est déjà atteint.',
+                    $jeton->classe->code,
+                    $effectifAttendu,
+                ),
+            ]);
+        }
+
+        return $status;
     }
 
     /**
@@ -160,14 +182,15 @@ class AnonymizationVoteService
         // Exécuter la clôture automatique hors transaction pour qu'un rejet de vote ne la rollback pas
         Campagne::cloturerCampagnesExpirees();
 
-        $hash = JetonEvaluation::hashCode($this->normalizeCode($rawCode));
+        $normalized = $this->normalizeCode($rawCode);
         $today = now()->toDateString();
-        $campagneIdHint = JetonEvaluation::where('token_hash', $hash)->value('campagne_id');
-        if ($campagneIdHint === null) {
+        $jetonHint = JetonEvaluation::findByRawCode($normalized);
+        if ($jetonHint === null) {
             throw ValidationException::withMessages(['code' => 'Coupon invalide.']);
         }
+        $campagneIdHint = $jetonHint->campagne_id;
 
-        return DB::transaction(function () use ($hash, $campagneIdHint, $typeVolet, $affectationId, $reponsesNumeriques, $reponsesTextes, $durationSeconds, $today): array {
+        return DB::transaction(function () use ($normalized, $campagneIdHint, $typeVolet, $affectationId, $reponsesNumeriques, $reponsesTextes, $durationSeconds, $today): array {
             // Ordre de verrouillage unifié (campagnes -> jetons_evaluation) pour éviter tout deadlock / TOCTOU
             /** @var Campagne $campagne */
             $campagne = Campagne::whereKey($campagneIdHint)->lockForUpdate()->firstOrFail();
@@ -176,13 +199,27 @@ class AnonymizationVoteService
             }
 
             /** @var JetonEvaluation|null $jeton */
-            $jeton = JetonEvaluation::where('token_hash', $hash)->lockForUpdate()->first();
+            $jeton = JetonEvaluation::findByRawCode($normalized, [], true);
             if (! $jeton || $jeton->campagne_id !== $campagne->id) {
                 throw ValidationException::withMessages(['code' => 'Coupon invalide.']);
             }
 
             if ($jeton->is_epuise) {
                 throw ValidationException::withMessages(['code' => 'Ce coupon a déjà été entièrement utilisé.']);
+            }
+
+            $jeton->loadMissing('classe');
+            $effectifAttendu = $campagne->effectifAttenduPourClasse($jeton->classe_id);
+
+            // Garde 1 : empêcher tout nouveau coupon de remplacement dès que l'effectif attendu de participants est atteint
+            if ($this->isNewCouponBlockedByClassQuota($campagne, $jeton, $effectifAttendu)) {
+                throw ValidationException::withMessages([
+                    'code' => sprintf(
+                        'Le quota maximal de participants de la classe %s (%d évaluations attendues) est déjà atteint.',
+                        $jeton->classe->code,
+                        $effectifAttendu,
+                    ),
+                ]);
             }
 
             $affectation = null;
@@ -209,6 +246,22 @@ class AnonymizationVoteService
                     ]);
                 }
 
+                // Garde 2 : plafond strict d'urne sur ce cours pour cette classe
+                $nbVotesCours = SoumissionAnonyme::where('campagne_id', $campagne->id)
+                    ->where('classe_id', $jeton->classe_id)
+                    ->where('type_volet', EmargementJeton::VOLET_ECUE)
+                    ->where('affectation_id', $affectation->id)
+                    ->count();
+                if ($effectifAttendu > 0 && $nbVotesCours >= $effectifAttendu) {
+                    throw ValidationException::withMessages([
+                        'quota' => sprintf(
+                            'L’effectif maximal attendu pour la classe %s (%d répondants) est déjà atteint sur cet enseignement.',
+                            $jeton->classe->code,
+                            $effectifAttendu,
+                        ),
+                    ]);
+                }
+
                 $questions = Question::voletEcue($affectation->ecue->requiertBlocTp())->get();
             } else {
                 if (! $campagne->inclure_volet_semestriel) {
@@ -224,6 +277,21 @@ class AnonymizationVoteService
                 if ($deja) {
                     throw ValidationException::withMessages([
                         'type_volet' => 'Vous avez déjà soumis le volet Organisation & Infrastructures avec ce coupon.',
+                    ]);
+                }
+
+                // Garde 2 : plafond strict d'urne sur le Volet B pour cette classe
+                $nbVotesSem = SoumissionAnonyme::where('campagne_id', $campagne->id)
+                    ->where('classe_id', $jeton->classe_id)
+                    ->where('type_volet', EmargementJeton::VOLET_SEMESTRIEL)
+                    ->count();
+                if ($effectifAttendu > 0 && $nbVotesSem >= $effectifAttendu) {
+                    throw ValidationException::withMessages([
+                        'quota' => sprintf(
+                            'L’effectif maximal attendu pour la classe %s (%d répondants) est déjà atteint sur le volet Organisation & Infrastructures.',
+                            $jeton->classe->code,
+                            $effectifAttendu,
+                        ),
                     ]);
                 }
 
@@ -318,12 +386,20 @@ class AnonymizationVoteService
                 'suspect_uniforme' => $suspectUniforme,
             ]);
 
-            foreach ($detailsToInsert as &$row) {
-                $row['soumission_id'] = $soumission->id;
-            }
-            unset($row);
-
             if ($detailsToInsert !== []) {
+                // Mélange cryptographique Fisher-Yates + PK aléatoires 53 bits (zéro ordre d'arrivée reconstructible)
+                for ($i = count($detailsToInsert) - 1; $i > 0; $i--) {
+                    $j = random_int(0, $i);
+                    [$detailsToInsert[$i], $detailsToInsert[$j]] = [$detailsToInsert[$j], $detailsToInsert[$i]];
+                }
+
+                $randomDetailIds = ReponseDetail::generateUniqueRandomIds(count($detailsToInsert));
+                foreach ($detailsToInsert as $idx => &$row) {
+                    $row['id'] = $randomDetailIds[$idx];
+                    $row['soumission_id'] = $soumission->id;
+                }
+                unset($row);
+
                 ReponseDetail::insert($detailsToInsert);
             }
 
@@ -340,9 +416,10 @@ class AnonymizationVoteService
      *     jeton: JetonEvaluation,
      *     campagne: Campagne,
      *     classe: Classe,
-     *     affectations: Collection<int, array{affectation: Affectation, deja_evalue: bool}>,
+     *     affectations: Collection<int, array{affectation: Affectation, deja_evalue: bool, quota_atteint: bool}>,
      *     volet_semestriel_ouvert: bool,
      *     volet_semestriel_evalue: bool,
+     *     volet_semestriel_quota_atteint: bool,
      *     volets_restants: int
      * }
      */
@@ -350,6 +427,21 @@ class AnonymizationVoteService
     {
         $campagne = $jeton->campagne;
         $emargements = $jeton->emargements;
+        $effectifAttendu = $campagne->effectifAttenduPourClasse($jeton->classe_id);
+
+        $ecueCounts = SoumissionAnonyme::query()
+            ->where('campagne_id', $campagne->id)
+            ->where('classe_id', $jeton->classe_id)
+            ->where('type_volet', EmargementJeton::VOLET_ECUE)
+            ->selectRaw('affectation_id, COUNT(*) as total')
+            ->groupBy('affectation_id')
+            ->pluck('total', 'affectation_id');
+
+        $semestrielCount = SoumissionAnonyme::query()
+            ->where('campagne_id', $campagne->id)
+            ->where('classe_id', $jeton->classe_id)
+            ->where('type_volet', EmargementJeton::VOLET_SEMESTRIEL)
+            ->count();
 
         $ecuesDone = $emargements
             ->where('type_volet', EmargementJeton::VOLET_ECUE)
@@ -363,18 +455,32 @@ class AnonymizationVoteService
             ->where('affectations.classe_id', $jeton->classe_id)
             ->orderBy('affectations.id')
             ->get()
-            ->map(fn (Affectation $aff): array => [
-                'affectation' => $aff,
-                'deja_evalue' => in_array($aff->id, $ecuesDone, true),
-            ]);
+            ->map(function (Affectation $aff) use ($ecuesDone, $ecueCounts, $effectifAttendu): array {
+                $dejaEvalue = in_array($aff->id, $ecuesDone, true);
+                $quotaAtteint = ! $dejaEvalue
+                    && $effectifAttendu > 0
+                    && ((int) ($ecueCounts[$aff->id] ?? 0)) >= $effectifAttendu;
+
+                return [
+                    'affectation' => $aff,
+                    'deja_evalue' => $dejaEvalue,
+                    'quota_atteint' => $quotaAtteint,
+                ];
+            });
 
         $semestrielOuvert = $campagne->inclure_volet_semestriel;
         $semestrielDone = $emargements
             ->where('type_volet', EmargementJeton::VOLET_SEMESTRIEL)
             ->isNotEmpty();
+        $semestrielQuotaAtteint = ! $semestrielDone
+            && $semestrielOuvert
+            && $effectifAttendu > 0
+            && $semestrielCount >= $effectifAttendu;
 
-        $restants = $affectationsList->where('deja_evalue', false)->count()
-            + (($semestrielOuvert && ! $semestrielDone) ? 1 : 0);
+        $restants = $affectationsList
+            ->filter(fn (array $item): bool => ! $item['deja_evalue'] && ! $item['quota_atteint'])
+            ->count()
+            + (($semestrielOuvert && ! $semestrielDone && ! $semestrielQuotaAtteint) ? 1 : 0);
 
         return [
             'jeton' => $jeton,
@@ -383,8 +489,32 @@ class AnonymizationVoteService
             'affectations' => $affectationsList,
             'volet_semestriel_ouvert' => $semestrielOuvert,
             'volet_semestriel_evalue' => $semestrielDone,
+            'volet_semestriel_quota_atteint' => $semestrielQuotaAtteint,
             'volets_restants' => $restants,
         ];
+    }
+
+    private function countEngagedCouponsForClass(int $campagneId, int $classeId): int
+    {
+        return (int) EmargementJeton::query()
+            ->join('jetons_evaluation', 'jetons_evaluation.id', '=', 'emargements_jeton.jeton_id')
+            ->where('emargements_jeton.campagne_id', $campagneId)
+            ->where('jetons_evaluation.classe_id', $classeId)
+            ->distinct()
+            ->count('emargements_jeton.jeton_id');
+    }
+
+    private function isNewCouponBlockedByClassQuota(Campagne $campagne, JetonEvaluation $jeton, int $effectifAttendu): bool
+    {
+        if ($effectifAttendu <= 0) {
+            return false;
+        }
+
+        if (EmargementJeton::where('jeton_id', $jeton->id)->exists()) {
+            return false;
+        }
+
+        return $this->countEngagedCouponsForClass($campagne->id, $jeton->classe_id) >= $effectifAttendu;
     }
 
     private function generateReadableCode(): string

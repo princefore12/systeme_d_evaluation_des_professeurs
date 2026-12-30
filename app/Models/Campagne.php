@@ -171,4 +171,22 @@ class Campagne extends Model
 
         return (int) ($classe?->pivot?->effectif_attendu ?? 0);
     }
+
+    public static function margeRemplacementJetons(int $effectifAttendu): int
+    {
+        if ($effectifAttendu <= 0) {
+            return 0;
+        }
+
+        return min(15, max(3, (int) ceil($effectifAttendu * 0.20)));
+    }
+
+    public static function plafondEmissionJetons(int $effectifAttendu): int
+    {
+        if ($effectifAttendu <= 0) {
+            return 0;
+        }
+
+        return $effectifAttendu + self::margeRemplacementJetons($effectifAttendu);
+    }
 }

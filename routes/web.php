@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AttachmentController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CampagneController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -24,7 +25,6 @@ Route::get('/', fn () => redirect()->route('evaluer.index'))->name('home');
 // ---------------------------------------------------------------------------
 Route::prefix('evaluer')
     ->name('evaluer.')
-    ->middleware(['strip.student.ip'])
     ->group(function (): void {
         Route::get('/', [TokenVoteController::class, 'index'])->name('index');
         Route::post('/verifier', [TokenVoteController::class, 'verifier'])
@@ -64,6 +64,10 @@ Route::prefix('admin')
             Route::get('/referentiel', [ReferentielController::class, 'index'])->name('referentiel.index');
             Route::post('/referentiel/salles', [ReferentielController::class, 'storeSalle'])->name('referentiel.salles.store');
             Route::post('/referentiel/enseignants', [ReferentielController::class, 'storeEnseignant'])->name('referentiel.enseignants.store');
+            Route::post('/referentiel/classes', [ReferentielController::class, 'storeClasse'])->name('referentiel.classes.store');
+            Route::post('/referentiel/ues', [ReferentielController::class, 'storeUe'])->name('referentiel.ues.store');
+            Route::post('/referentiel/ecues', [ReferentielController::class, 'storeEcue'])->name('referentiel.ecues.store');
+            Route::post('/referentiel/affectations', [ReferentielController::class, 'storeAffectation'])->name('referentiel.affectations.store');
             Route::patch('/referentiel/affectations/{affectation}', [ReferentielController::class, 'updateAffectation'])->name('referentiel.affectations.update');
 
             Route::get('/imports', [ScolariteImportController::class, 'index'])->name('imports.index');
@@ -81,10 +85,38 @@ Route::prefix('admin')
             Route::post('/campagnes/{campagne}/affectations/{affectation}/contexte', [CampagneController::class, 'updateContexte'])->name('campagnes.contexte');
             Route::post('/campagnes/{campagne}/classes/{classe}/coupons', [CampagneController::class, 'genererCoupons'])->name('campagnes.coupons');
 
-            // Fiches de séquence (contrôle administratif — zéro login enseignant)
+            // Fiches de séquence UTT-LOKO (séance par séance + PDF officiel — zéro login enseignant)
             Route::get('/fiches-sequences', [FicheSequenceController::class, 'index'])->name('fiches-sequences.index');
-            Route::get('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'edit'])->name('fiches-sequences.edit');
-            Route::put('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'update'])->name('fiches-sequences.update');
+            Route::get('/fiches-sequences/seances/{seance}/pdf', [FicheSequenceController::class, 'exportSeancePdf'])
+                ->whereNumber('seance')
+                ->name('fiches-sequences.seances.pdf');
+            Route::get('/fiches-sequences/seances/{seance}/scan', [AttachmentController::class, 'downloadSeanceScan'])
+                ->whereNumber('seance')
+                ->name('fiches-sequences.seances.scan');
+            Route::get('/fiches-sequences/{ficheSequence}/scan', [AttachmentController::class, 'downloadFicheScan'])
+                ->whereNumber('ficheSequence')
+                ->name('fiches-sequences.scan');
+            Route::get('/fiches-sequences/{affectation}/modele-pdf', [FicheSequenceController::class, 'exportModelePdf'])
+                ->whereNumber('affectation')
+                ->name('fiches-sequences.pdf-vierge');
+            Route::post('/fiches-sequences/{affectation}/seances', [FicheSequenceController::class, 'storeSeance'])
+                ->whereNumber('affectation')
+                ->name('fiches-sequences.seances.store');
+            Route::put('/fiches-sequences/{affectation}/seances/{seance}', [FicheSequenceController::class, 'updateSeance'])
+                ->whereNumber(['affectation', 'seance'])
+                ->name('fiches-sequences.seances.update');
+            Route::delete('/fiches-sequences/{affectation}/seances/{seance}', [FicheSequenceController::class, 'destroySeance'])
+                ->whereNumber(['affectation', 'seance'])
+                ->name('fiches-sequences.seances.destroy');
+            Route::get('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'edit'])
+                ->whereNumber('affectation')
+                ->name('fiches-sequences.edit');
+            Route::put('/fiches-sequences/{affectation}', [FicheSequenceController::class, 'update'])
+                ->whereNumber('affectation')
+                ->name('fiches-sequences.update');
+
+            // Téléchargement privé d'une lettre de désignation (directeur ou titulaire de la lettre)
+            Route::get('/designations/{designation}/lettre', [AttachmentController::class, 'downloadDesignationLettre'])->name('designations.lettre');
 
             // Résultats croisés, Volet B, masquage verbatim & Exports CIAQ/Excel
             Route::get('/resultats/{campagne}', [ResultatsController::class, 'index'])->name('resultats.index');
@@ -98,24 +130,40 @@ Route::prefix('admin')
             Route::get('/pdca', [PlanActionPdcaController::class, 'index'])->name('pdca.index');
             Route::post('/pdca', [PlanActionPdcaController::class, 'store'])->name('pdca.store');
             Route::patch('/pdca/{planActionPdca}', [PlanActionPdcaController::class, 'update'])->name('pdca.update');
+            Route::delete('/pdca/{planActionPdca}', [PlanActionPdcaController::class, 'destroy'])->name('pdca.destroy');
 
-            // Brouillons de Synthèses CAMES
+            // Brouillons de Synthèses CAMES & vérification d'intégrité SHA-256
             Route::get('/syntheses-cames', [SyntheseCamesController::class, 'index'])->name('syntheses.index');
-            Route::get('/syntheses-cames/{campagne}/{affectation}', [SyntheseCamesController::class, 'edit'])->name('syntheses.edit');
-            Route::put('/syntheses-cames/{campagne}/{affectation}', [SyntheseCamesController::class, 'save'])->name('syntheses.save');
+            Route::post('/syntheses-cames/{synthese}/verifier-integrite', [SyntheseCamesController::class, 'verifierIntegrite'])
+                ->whereNumber('synthese')
+                ->name('syntheses.verify');
+            Route::get('/syntheses-cames/{campagne}/{affectation}', [SyntheseCamesController::class, 'edit'])
+                ->whereNumber(['campagne', 'affectation'])
+                ->name('syntheses.edit');
+            Route::put('/syntheses-cames/{campagne}/{affectation}', [SyntheseCamesController::class, 'save'])
+                ->whereNumber(['campagne', 'affectation'])
+                ->name('syntheses.save');
         });
 
         // Prérogatives officielles réservées exclusivement au Directeur ITER
         Route::middleware('role:direction_iter')->group(function (): void {
             // Journal d'audit technique (Art. 41 Loi 2013-450)
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
+            Route::get('/audit-logs/export-csv', [AuditLogController::class, 'exportCsv'])->name('audit.export-csv');
 
             // Désignations CAMES (Note 139.2025)
             Route::get('/designations', [DesignationEvaluateurController::class, 'index'])->name('designations.index');
             Route::post('/designations', [DesignationEvaluateurController::class, 'store'])->name('designations.store');
 
-            // Scellement PDF CAMES (SHA-256) & Remise en entretien humain
-            Route::post('/syntheses-cames/{synthese}/export-pdf', [SyntheseCamesController::class, 'exportPdf'])->name('syntheses.export-pdf');
-            Route::post('/syntheses-cames/{synthese}/remettre-entretien', [SyntheseCamesController::class, 'marquerRemiseEntretien'])->name('syntheses.remettre');
+            // Scellement PDF CAMES (SHA-256), téléchargement & Remise en entretien humain
+            Route::get('/syntheses-cames/{synthese}/pdf', [SyntheseCamesController::class, 'downloadPdf'])
+                ->whereNumber('synthese')
+                ->name('syntheses.download-pdf');
+            Route::post('/syntheses-cames/{synthese}/export-pdf', [SyntheseCamesController::class, 'exportPdf'])
+                ->whereNumber('synthese')
+                ->name('syntheses.export-pdf');
+            Route::post('/syntheses-cames/{synthese}/remettre-entretien', [SyntheseCamesController::class, 'marquerRemiseEntretien'])
+                ->whereNumber('synthese')
+                ->name('syntheses.remettre');
         });
     });

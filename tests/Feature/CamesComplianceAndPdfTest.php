@@ -198,6 +198,25 @@ class CamesComplianceAndPdfTest extends TestCase
         $this->assertSame($result['binary'], $reexported['binary']);
         $this->assertSame(SyntheseCames::STATUT_REMISE_ENTRETIEN, $syn->fresh()->statut);
 
+        // Téléchargement PDF scellé : 200 pour direction.iter, 403 pour rf.iter
+        $this->actingAs($rfIter)->get(route('admin.syntheses.download-pdf', $syn->fresh()))->assertForbidden();
+        $this->actingAs($direction)->get(route('admin.syntheses.download-pdf', $syn->fresh()))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Document-SHA256', $result['sha256']);
+
+        // Vérificateur SHA-256 en 1 clic : intact = true, puis intact = false dès altération d'1 octet
+        $this->actingAs($rfIter)->post(route('admin.syntheses.verify', $syn->fresh()))
+            ->assertRedirect()
+            ->assertSessionHas('integrity_check', fn (array $ic): bool => $ic['intact'] === true && $ic['enregistree'] === $result['sha256']);
+
+        $tampered = $result['binary'].'X';
+        Storage::disk('local')->put($result['path'], $tampered);
+
+        $this->actingAs($direction)->post(route('admin.syntheses.verify', $syn->fresh()))
+            ->assertRedirect()
+            ->assertSessionHas('integrity_check', fn (array $ic): bool => $ic['intact'] === false && $ic['fichier_present'] === true);
+
         // N'GUESSAN (ENS-006) vs N'GUESSAN BI (ENS-016) : pas de faux positif de conflit d'intérêts
         $affNguessan = Affectation::whereHas('enseignant', fn ($q) => $q->where('matricule_interne', 'ENS-006'))->firstOrFail();
         $synNguessan = new SyntheseCames([

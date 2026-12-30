@@ -8,6 +8,7 @@
         $affectations = $status['affectations'];
         $semestrielOuvert = (bool) $status['volet_semestriel_ouvert'];
         $semestrielEvalue = (bool) $status['volet_semestriel_evalue'];
+        $semestrielQuota = (bool) ($status['volet_semestriel_quota_atteint'] ?? false);
         $semestrielStorageKey = "utt_iter_draft_{$campagne->id}_semestriel";
 
         $totalVolets = $affectations->count() + ($semestrielOuvert ? 1 : 0);
@@ -27,14 +28,15 @@
 
             return [
                 'id' => $aff->id,
-                'done' => (bool) $item['deja_evalue'],
+                'done' => (bool) ($item['deja_evalue'] || ($item['quota_atteint'] ?? false)),
                 'storageKey' => "utt_iter_draft_{$campagne->id}_ecue_{$aff->id}",
                 'search' => implode(' ', array_filter($searchParts)),
             ];
         })->values()->all();
 
         $doneEcueCount = $affectations->where('deja_evalue', true)->count();
-        $todoEcueCount = $affectations->count() - $doneEcueCount;
+        $quotaEcueCount = $affectations->filter(fn (array $item): bool => ! $item['deja_evalue'] && ! empty($item['quota_atteint']))->count();
+        $todoEcueCount = max(0, $affectations->count() - $doneEcueCount - $quotaEcueCount);
     @endphp
 
     <div data-tableau-volets
@@ -186,10 +188,11 @@
                         @php
                             $aff = $item['affectation'];
                             $done = (bool) $item['deja_evalue'];
+                            $quotaAtteint = (bool) ($item['quota_atteint'] ?? false);
                             $ecueStorageKey = "utt_iter_draft_{$campagne->id}_ecue_{$aff->id}";
                         @endphp
                         <article x-show="matchesItem({{ $aff->id }})"
-                                 class="step-card-hover overflow-hidden rounded-2xl border border-l-4 shadow-[var(--shadow-card)] {{ $done ? 'border-border-subtle border-l-success bg-surface-subtle/90' : 'border-border border-l-primary bg-surface' }}">
+                                 class="step-card-hover overflow-hidden rounded-2xl border border-l-4 shadow-[var(--shadow-card)] {{ $done ? 'border-border-subtle border-l-success bg-surface-subtle/90' : ($quotaAtteint ? 'border-border-subtle border-l-border bg-surface-subtle/80' : 'border-border border-l-primary bg-surface') }}">
                             <div class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                                 <div class="min-w-0 space-y-1.5">
                                     <div class="flex flex-wrap items-center gap-2">
@@ -204,7 +207,7 @@
                                         @if ($aff->ecue->requiertBlocTp())
                                             <x-badge variant="info" :dot="true">Inclut bloc TP</x-badge>
                                         @endif
-                                        @if (! $done)
+                                        @if (! $done && ! $quotaAtteint)
                                             <span x-show="draftCount('{{ $ecueStorageKey }}') > 0"
                                                   x-cloak
                                                   class="inline-flex items-center gap-1.5 rounded-full border border-warning-border bg-warning-muted px-2.5 py-0.5 text-xs font-semibold text-warning">
@@ -243,6 +246,10 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                                             </svg>
                                             <span>Évalué</span>
+                                        </x-badge>
+                                    @elseif ($quotaAtteint)
+                                        <x-badge variant="neutral" :dot="true" class="min-h-9 px-3 text-xs">
+                                            <span>Effectif atteint</span>
                                         </x-badge>
                                     @else
                                         <x-button :href="route('evaluer.ecue.form', $aff)" class="min-h-11 w-full sm:w-auto">
@@ -299,7 +306,7 @@
                                     <x-badge variant="{{ $semestrielEvalue ? 'success' : 'gold' }}" :dot="true">
                                         1 fois par campagne
                                     </x-badge>
-                                    @if (! $semestrielEvalue)
+                                    @if (! $semestrielEvalue && ! $semestrielQuota)
                                         <span x-show="draftCount('{{ $semestrielStorageKey }}') > 0"
                                               x-cloak
                                               class="inline-flex items-center gap-1.5 rounded-full border border-warning-border bg-warning-muted px-2.5 py-0.5 text-xs font-semibold text-warning">
@@ -324,6 +331,10 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                                     </svg>
                                     <span>Soumis</span>
+                                </x-badge>
+                            @elseif ($semestrielQuota)
+                                <x-badge variant="neutral" :dot="true" class="min-h-9 px-3 text-xs">
+                                    <span>Effectif atteint</span>
                                 </x-badge>
                             @else
                                 <x-button :href="route('evaluer.semestriel.form')" variant="gold" class="min-h-11 w-full sm:w-auto">

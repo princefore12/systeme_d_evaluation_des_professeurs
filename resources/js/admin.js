@@ -309,6 +309,7 @@ document.addEventListener('alpine:init', () => {
         query: '',
         subFilter: 'all',
         items: Array.isArray(config.items) ? config.items : [],
+        selectedUeForEcue: config.initialEcueUeId ? String(config.initialEcueUeId) : '',
         editingAffectation: {
             url: '',
             code: '',
@@ -342,6 +343,11 @@ document.addEventListener('alpine:init', () => {
         reset() {
             this.query = '';
             this.subFilter = 'all';
+        },
+
+        openCreateEcue(ueId = '') {
+            this.selectedUeForEcue = ueId ? String(ueId) : '';
+            window.dispatchEvent(new CustomEvent('open-modal', { detail: 'create-ecue' }));
         },
 
         openEditAffectation(payload) {
@@ -386,6 +392,242 @@ document.addEventListener('alpine:init', () => {
         reset() {
             this.query = '';
             this.status = 'all';
+        },
+    }));
+
+    Alpine.data('resultatsListFilter', (config = {}) => ({
+        query: '',
+        mode: 'all',
+        items: Array.isArray(config.items) ? config.items : [],
+
+        matches(id) {
+            const item = this.items.find((entry) => Number(entry.id) === Number(id));
+            if (!item) {
+                return false;
+            }
+            if (this.mode === 'publies' && item.masked) {
+                return false;
+            }
+            if (this.mode === 'masques' && !item.masked) {
+                return false;
+            }
+            if (this.mode === 'alerte' && !item.alerte) {
+                return false;
+            }
+            const q = this.query.trim().toLowerCase();
+            if (!q) {
+                return true;
+            }
+
+            return String(item.search || '').toLowerCase().includes(q);
+        },
+
+        visibleCount() {
+            return this.items.filter((item) => this.matches(item.id)).length;
+        },
+
+        reset() {
+            this.query = '';
+            this.mode = 'all';
+        },
+    }));
+
+    Alpine.data('syntheseListFilter', (config = {}) => ({
+        query: '',
+        status: 'all',
+        copiedId: null,
+        items: Array.isArray(config.items) ? config.items : [],
+
+        matches(id) {
+            const item = this.items.find((entry) => Number(entry.id) === Number(id));
+            if (!item) {
+                return false;
+            }
+            if (this.status !== 'all' && item.status !== this.status) {
+                return false;
+            }
+            const q = this.query.trim().toLowerCase();
+            if (!q) {
+                return true;
+            }
+
+            return String(item.search || '').toLowerCase().includes(q);
+        },
+
+        visibleCount() {
+            return this.items.filter((item) => this.matches(item.id)).length;
+        },
+
+        reset() {
+            this.query = '';
+            this.status = 'all';
+        },
+
+        async copySha(hash, id) {
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(String(hash));
+                    this.copiedId = id;
+                    setTimeout(() => {
+                        if (this.copiedId === id) {
+                            this.copiedId = null;
+                        }
+                    }, 1800);
+                }
+            } catch (_) {
+                // Presse-papiers indisponible
+            }
+        },
+    }));
+
+    Alpine.data('designationListFilter', (config = {}) => ({
+        query: '',
+        items: Array.isArray(config.items) ? config.items : [],
+
+        matches(id) {
+            const item = this.items.find((entry) => Number(entry.id) === Number(id));
+            if (!item) {
+                return false;
+            }
+            const q = this.query.trim().toLowerCase();
+            if (!q) {
+                return true;
+            }
+
+            return String(item.search || '').toLowerCase().includes(q);
+        },
+
+        visibleCount() {
+            return this.items.filter((item) => this.matches(item.id)).length;
+        },
+    }));
+
+    Alpine.data('pdcaManager', () => ({
+        editing: {
+            url: '',
+            campagne_id: '',
+            filiere_id: '',
+            affectation_id: '',
+            salle_id: '',
+            axe_concerne: 'pedagogie',
+            constat: '',
+            action_decidee: '',
+            responsable_user_id: '',
+            echeance: '',
+            statut: 'planifie',
+        },
+        deleting: {
+            url: '',
+            label: '',
+        },
+
+        openEdit(payload) {
+            this.editing = {
+                url: String(payload.url || ''),
+                campagne_id: String(payload.campagne_id || ''),
+                filiere_id: payload.filiere_id ? String(payload.filiere_id) : '',
+                affectation_id: payload.affectation_id ? String(payload.affectation_id) : '',
+                salle_id: payload.salle_id ? String(payload.salle_id) : '',
+                axe_concerne: String(payload.axe_concerne || 'pedagogie'),
+                constat: String(payload.constat || ''),
+                action_decidee: String(payload.action_decidee || ''),
+                responsable_user_id: payload.responsable_user_id ? String(payload.responsable_user_id) : '',
+                echeance: String(payload.echeance || ''),
+                statut: String(payload.statut || 'planifie'),
+            };
+            window.dispatchEvent(new CustomEvent('open-modal', { detail: 'edit-pdca' }));
+        },
+
+        openDelete(payload) {
+            this.deleting = {
+                url: String(payload.url || ''),
+                label: String(payload.label || ''),
+            };
+            window.dispatchEvent(new CustomEvent('open-modal', { detail: 'delete-pdca' }));
+        },
+    }));
+
+    Alpine.data('seanceSequenceManager', (config = {}) => ({
+        baseMinutes: Number(config.baseMinutes || 0),
+        prevuMinutes: Number(config.prevuMinutes || 0),
+        createStart: String(config.createStart || '08:00'),
+        createEnd: String(config.createEnd || '11:00'),
+        createFileName: '',
+        editFileName: '',
+        editing: {
+            id: config.oldEditId ? String(config.oldEditId) : '',
+            url: String(config.oldEditUrl || ''),
+            date_seance: String(config.oldEditDate || ''),
+            heure_debut: String(config.oldEditStart || '08:00'),
+            heure_fin: String(config.oldEditEnd || '11:00'),
+            intervenant_nom_complet: String(config.oldEditIntervenant || ''),
+            est_signee: Boolean(config.oldEditSignee ?? true),
+            contenu: String(config.oldEditContenu || ''),
+            evenement_perturbateur: String(config.oldEditEvent || ''),
+        },
+        deleting: {
+            url: '',
+            label: '',
+        },
+
+        parseDuration(start, end) {
+            const m1 = /^(\d{2}):(\d{2})$/.exec(String(start || ''));
+            const m2 = /^(\d{2}):(\d{2})$/.exec(String(end || ''));
+            if (!m1 || !m2) {
+                return 0;
+            }
+            const s = Number(m1[1]) * 60 + Number(m1[2]);
+            const e = Number(m2[1]) * 60 + Number(m2[2]);
+
+            return e > s ? e - s : 0;
+        },
+
+        formatMinutes(total) {
+            const safe = Math.max(0, Math.round(Number(total) || 0));
+            const h = Math.floor(safe / 60);
+            const m = safe % 60;
+
+            return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`;
+        },
+
+        createDuration() {
+            return this.parseDuration(this.createStart, this.createEnd);
+        },
+
+        projectedCumul() {
+            return this.baseMinutes + this.createDuration();
+        },
+
+        projectedReste() {
+            return Math.max(0, this.prevuMinutes - this.projectedCumul());
+        },
+
+        editDuration() {
+            return this.parseDuration(this.editing.heure_debut, this.editing.heure_fin);
+        },
+
+        openEdit(payload) {
+            this.editFileName = '';
+            this.editing = {
+                id: String(payload.id || ''),
+                url: String(payload.url || ''),
+                date_seance: String(payload.date_seance || ''),
+                heure_debut: String(payload.heure_debut || '08:00'),
+                heure_fin: String(payload.heure_fin || '11:00'),
+                intervenant_nom_complet: String(payload.intervenant_nom_complet || ''),
+                est_signee: Boolean(payload.est_signee),
+                contenu: String(payload.contenu || ''),
+                evenement_perturbateur: String(payload.evenement_perturbateur || ''),
+            };
+            window.dispatchEvent(new CustomEvent('open-modal', { detail: 'edit-seance' }));
+        },
+
+        openDelete(payload) {
+            this.deleting = {
+                url: String(payload.url || ''),
+                label: String(payload.label || ''),
+            };
+            window.dispatchEvent(new CustomEvent('open-modal', { detail: 'delete-seance' }));
         },
     }));
 });
