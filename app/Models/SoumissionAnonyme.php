@@ -4,21 +4,29 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasRandomBigIntPrimaryKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Urne strictement anonyme (ARTCI — Loi n° 2013-450) :
- * ZÉRO jeton_id, ZÉRO etudiant_id, ZÉRO IP, ZÉRO User-Agent, ZÉRO horodatage fin.
+ * PK aléatoire non séquentielle, ZÉRO jeton_id, ZÉRO etudiant_id, ZÉRO IP, ZÉRO User-Agent, ZÉRO horodatage fin.
  */
 class SoumissionAnonyme extends Model
 {
+    use HasRandomBigIntPrimaryKey;
+
     protected $table = 'soumissions_anonymes';
+
+    public $incrementing = false;
+
+    protected $keyType = 'int';
 
     public $timestamps = false;
 
     protected $fillable = [
+        'id',
         'uuid',
         'campagne_id',
         'type_volet',

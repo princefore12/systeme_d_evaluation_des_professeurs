@@ -66,6 +66,14 @@ class Affectation extends Model
         return $this->hasOne(FicheSequence::class);
     }
 
+    public function seancesSequences(): HasMany
+    {
+        return $this->hasMany(SeanceSequence::class)
+            ->orderBy('date_seance')
+            ->orderBy('heure_debut')
+            ->orderBy('id');
+    }
+
     public function synthesesCames(): HasMany
     {
         return $this->hasMany(SyntheseCames::class);

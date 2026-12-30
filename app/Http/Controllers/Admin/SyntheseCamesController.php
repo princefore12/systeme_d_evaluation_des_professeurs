@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class SyntheseCamesController extends Controller
@@ -68,6 +69,53 @@ class SyntheseCamesController extends Controller
 
         $agg = $this->stats->agregerAffectation($campagne, $affectation, false);
         $anomalies = $synthese ? $this->validator->verifier($synthese) : [];
+        $camesPreview = ! $agg['masque_k_anonymat']
+            ? $this->stats->agregerPourCames($campagne, $affectation, $synthese?->graine_echantillonnage)
+            : null;
+
+        $guardrails = [
+            [
+                'num' => 1,
+                'title' => 'Titulaire permanent CAMES',
+                'ok' => $affectation->enseignant !== null && $affectation->enseignant->isPermanentCames(),
+                'detail' => $affectation->enseignant !== null
+                    ? $affectation->enseignant->nom_affiche_edt.' ('.$affectation->enseignant->statut.')'
+                    : 'Aucun enseignant affecté à cet ECUE.',
+            ],
+            [
+                'num' => 2,
+                'title' => 'Seuil k-anonymat atteint (N ≥ '.$campagne->seuil_k_anonymat.')',
+                'ok' => $agg['n_repondants'] >= $campagne->seuil_k_anonymat,
+                'detail' => $agg['n_repondants'].' répondant(s) anonyme(s) enregistré(s).',
+            ],
+            [
+                'num' => 3,
+                'title' => 'Lettre antérieure (Note 139.2025)',
+                'ok' => $synthese !== null
+                    && ! collect($anomalies)->contains(fn (string $e): bool => str_contains($e, 'Contrôle 3')),
+                'detail' => $synthese?->designationEvaluateur
+                    ? 'Signée le '.$synthese->designationEvaluateur->date_signature_lettre->format('d/m/Y')
+                    : 'Sélectionnez une lettre signée avant la date de synthèse.',
+            ],
+            [
+                'num' => 4,
+                'title' => 'Indépendance des 3 acteurs',
+                'ok' => $synthese !== null
+                    && ! collect($anomalies)->contains(fn (string $e): bool => str_contains($e, 'Contrôle 4')),
+                'detail' => $synthese?->evaluateur_pedagogique_nom
+                    ? 'Évaluateur pédagogique : '.$synthese->evaluateur_pedagogique_nom
+                    : 'Évaluateur pédagogique distinct obligatoire.',
+            ],
+            [
+                'num' => 5,
+                'title' => '3 encadrés & Code d’Éthique CAMES',
+                'ok' => $synthese !== null
+                    && ! collect($anomalies)->contains(fn (string $e): bool => str_contains($e, 'Contrôle 5')),
+                'detail' => ($synthese !== null && ! collect($anomalies)->contains(fn (string $e): bool => str_contains($e, 'Contrôle 5')))
+                    ? '3 encadrés complétés et engagement déontologique coché.'
+                    : 'Complétez les 3 encadrés et cochez l’engagement CAMES.',
+            ],
+        ];
 
         return view('admin.syntheses.edit', [
             'campagne' => $campagne,
@@ -76,6 +124,8 @@ class SyntheseCamesController extends Controller
             'designations' => $designations,
             'agg' => $agg,
             'anomalies' => $anomalies,
+            'guardrails' => $guardrails,
+            'camesPreview' => $camesPreview,
         ]);
     }
 
@@ -163,7 +213,85 @@ class SyntheseCamesController extends Controller
         return response($result['binary'], 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="fiche-synthese-cames-'.$synthese->id.'.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
             'X-Document-SHA256' => $result['sha256'],
+        ]);
+    }
+
+    public function downloadPdf(Request $request, SyntheseCames $synthese): Response
+    {
+        $path = (string) ($synthese->pdf_path ?? '');
+        if (
+            ! $synthese->estVerrouillee()
+            || $path === ''
+            || ! str_starts_with($path, 'syntheses_cames/')
+            || str_contains($path, '..')
+            || str_contains($path, '\\')
+            || ! Storage::disk('local')->exists($path)
+        ) {
+            abort(404, 'PDF scellé introuvable pour cette synthèse.');
+        }
+
+        $binary = (string) Storage::disk('local')->get($path);
+
+        $this->auditLogger->log(
+            'download_pdf_cames',
+            $request->user(),
+            SyntheseCames::class,
+            $synthese->id,
+            ['sha256' => (string) $synthese->pdf_sha256],
+            $request,
+        );
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="fiche-synthese-cames-'.$synthese->id.'.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Document-SHA256' => (string) $synthese->pdf_sha256,
+        ]);
+    }
+
+    public function verifierIntegrite(Request $request, SyntheseCames $synthese): RedirectResponse
+    {
+        $synthese->loadMissing('affectation.classe', 'affectation.ecue');
+        abort_unless($request->user()->canAccessAffectation($synthese->affectation), 403);
+
+        if (! $synthese->estVerrouillee() || ! $synthese->pdf_sha256) {
+            return back()->withErrors(['synthese' => 'Cette synthèse n’a pas encore été scellée en PDF (SHA-256).']);
+        }
+
+        $path = (string) ($synthese->pdf_path ?? '');
+        $exists = $path !== ''
+            && str_starts_with($path, 'syntheses_cames/')
+            && ! str_contains($path, '..')
+            && ! str_contains($path, '\\')
+            && Storage::disk('local')->exists($path);
+
+        $calculee = $exists ? hash('sha256', (string) Storage::disk('local')->get($path)) : null;
+        $enregistree = (string) $synthese->pdf_sha256;
+        $intact = $calculee !== null && hash_equals($enregistree, $calculee);
+
+        $this->auditLogger->log(
+            'verify_sha256_cames',
+            $request->user(),
+            SyntheseCames::class,
+            $synthese->id,
+            [
+                'intact' => $intact,
+                'fichier_present' => $exists,
+            ],
+            $request,
+        );
+
+        return back()->with('integrity_check', [
+            'synthese_id' => $synthese->id,
+            'ecue_code' => $synthese->affectation->ecue->code,
+            'classe_code' => $synthese->affectation->classe->code,
+            'intact' => $intact,
+            'fichier_present' => $exists,
+            'enregistree' => $enregistree,
+            'calculee' => $calculee,
+            'verifie_le' => now()->format('d/m/Y à H:i:s'),
         ]);
     }
 
@@ -187,6 +315,6 @@ class SyntheseCamesController extends Controller
             $request,
         );
 
-        return back()->with('success', 'Remise physique du PDF en entretien individuel enregistrée (Q18).');
+        return back()->with('success', 'Remise physique du PDF en entretien individuel enregistrée.');
     }
 }

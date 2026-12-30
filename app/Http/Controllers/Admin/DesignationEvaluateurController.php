@@ -23,6 +23,7 @@ class DesignationEvaluateurController extends Controller
     public function index(): View
     {
         $designations = DesignationEvaluateur::with(['user', 'departement', 'anneeAcademique'])
+            ->withCount('synthesesCames')
             ->orderByDesc('date_signature_lettre')
             ->get();
 
