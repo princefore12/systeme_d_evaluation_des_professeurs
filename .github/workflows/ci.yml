@@ -18,7 +18,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: gd, zip, pdo_sqlite, mbstring
+          extensions: gd, zip, fileinfo, pdo_sqlite, mbstring
           coverage: none
 
       - uses: actions/setup-node@v5
@@ -59,7 +59,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: gd, zip, pdo_mysql, mbstring
+          extensions: gd, zip, fileinfo, pdo_mysql, mbstring
           coverage: none
 
       - run: composer install --no-interaction --prefer-dist --no-progress
@@ -87,3 +87,30 @@ jobs:
           check "Affectations" "SELECT COUNT(*) FROM affectations" 108
           check "Questions" "SELECT COUNT(*) FROM questions" 50
           check "Comptes" "SELECT COUNT(*) FROM users" 2
+
+  php83-compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, zip, fileinfo, pdo_sqlite, mbstring
+          coverage: none
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npm run build
+
+      - name: Préparer l'environnement
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - run: php artisan test
