@@ -81,7 +81,7 @@ class DepartementAnneeFiliereSeeder extends Seeder
             ],
             [
                 'code' => 'TC',
-                'intitule' => 'Tronc Commun Transversal L2 / L3 (ITER)',
+                'intitule' => 'Tronc Commun Licence 2 (ITER)',
                 'niveau_entree' => 'L2',
             ],
             [

@@ -290,14 +290,68 @@ class ScolariteImportService
             }
 
             // Règle Q3 : en L1, tronc commun obligatoire sans filière spécialisée
-            if ($niveau === 'L1' && $filiereCode !== 'TC_L1') {
-                $warnings[] = "Ligne {$line} ({$codeEcue}) : filiere_code forcé de « {$filiereCode} » vers « TC_L1 » (règle Q3).";
-                $filiereCode = 'TC_L1';
+            $rawCodes = array_values(array_unique(array_filter(array_map(
+                'trim',
+                preg_split('/[\/|;]+/', $filiereCode) ?: [],
+            ))));
+
+            if ($niveau === 'L1') {
+                if ($rawCodes !== ['TC_L1']) {
+                    $warnings[] = "Ligne {$line} ({$codeEcue}) : filiere_code forcé de « {$filiereCode} » vers « TC_L1 » (règle Q3).";
+                }
+                $resolvedCodes = ['TC_L1'];
+            } elseif ($niveau === 'L2') {
+                if ($rawCodes === []) {
+                    $errors[] = "Ligne {$line} ({$codeEcue}) : filiere_code obligatoire en L2 (TC, I, IMT ou EEA).";
+
+                    continue;
+                }
+                if (in_array('TC_L1', $rawCodes, true)) {
+                    $errors[] = "Ligne {$line} ({$codeEcue}) : TC_L1 est réservé à la Licence 1 (L1). En L2, utilisez TC (Tronc commun L2) ou une filière (I, IMT, EEA).";
+
+                    continue;
+                }
+                if (in_array('TC', $rawCodes, true)) {
+                    if (count($rawCodes) > 1) {
+                        $errors[] = "Ligne {$line} ({$codeEcue}) : ne mélangez pas TC avec une filière spécialisée en L2.";
+
+                        continue;
+                    }
+                    $resolvedCodes = ['TC'];
+                } else {
+                    $invalid = array_diff($rawCodes, Ue::SPECIALITE_CODES);
+                    if ($invalid !== []) {
+                        $errors[] = "Ligne {$line} ({$codeEcue}) : filière(s) invalide(s) en L2 « ".implode('/', $invalid).' » (attendu TC, I, IMT ou EEA).';
+
+                        continue;
+                    }
+                    $resolvedCodes = array_values(array_filter(
+                        Ue::SPECIALITE_CODES,
+                        fn (string $code): bool => in_array($code, $rawCodes, true),
+                    ));
+                }
+            } else {
+                // Licence 3 : aucun cours de Tronc commun (TC / TC_L1 interdits)
+                if ($rawCodes === [] || in_array('TC', $rawCodes, true) || in_array('TC_L1', $rawCodes, true)) {
+                    $errors[] = "Ligne {$line} ({$codeEcue}) : en Licence 3 (L3), il n’y a plus de Tronc commun (TC). Indiquez la ou les filières concernées : I, IMT ou EEA (ex. I ou I/IMT/EEA).";
+
+                    continue;
+                }
+                $invalid = array_diff($rawCodes, Ue::SPECIALITE_CODES);
+                if ($invalid !== []) {
+                    $errors[] = "Ligne {$line} ({$codeEcue}) : filière(s) invalide(s) en L3 « ".implode('/', $invalid).' » (attendu I, IMT ou EEA).';
+
+                    continue;
+                }
+                $resolvedCodes = array_values(array_filter(
+                    Ue::SPECIALITE_CODES,
+                    fn (string $code): bool => in_array($code, $rawCodes, true),
+                ));
             }
 
-            $filiere = $filieres->get($filiereCode);
-            if (! $filiere) {
-                $errors[] = "Ligne {$line} ({$codeEcue}) : filière introuvable « {$filiereCode} ».";
+            $primaryFiliere = $filieres->get($resolvedCodes[0]);
+            if (! $primaryFiliere) {
+                $errors[] = "Ligne {$line} ({$codeEcue}) : filière introuvable « {$resolvedCodes[0]} ».";
 
                 continue;
             }
@@ -305,7 +359,8 @@ class ScolariteImportService
             $ue = Ue::updateOrCreate(
                 ['code' => $codeUe],
                 [
-                    'filiere_id' => $filiere->id,
+                    'filiere_id' => $primaryFiliere->id,
+                    'filieres_cibles' => $resolvedCodes,
                     'intitule' => $intituleUe !== '' ? $intituleUe : $codeUe,
                     'niveau' => $niveau,
                     'semestre' => $semestre !== '' ? $semestre : 'S1',
@@ -366,9 +421,9 @@ class ScolariteImportService
         $errors = [];
 
         $annees = AnneeAcademique::all()->keyBy('libelle');
-        $classes = Classe::all()->keyBy(fn (Classe $c): string => $c->annee_academique_id.':'.strtoupper($c->code));
+        $classes = Classe::with('filiere')->get()->keyBy(fn (Classe $c): string => $c->annee_academique_id.':'.strtoupper($c->code));
         $filieres = Filiere::all()->keyBy('code');
-        $ecues = Ecue::all()->keyBy('code');
+        $ecues = Ecue::with('ue.filiere')->get()->keyBy('code');
         $enseignants = Enseignant::all()->keyBy('matricule_interne');
         $salles = Salle::all()->keyBy('code');
 
@@ -403,11 +458,38 @@ class ScolariteImportService
                 continue;
             }
 
-            if ($classe->niveau === 'L1') {
-                $filiereCode = 'TC_L1';
+            if (! $ecue->ue->acceptsClasse($classe)) {
+                $cibles = implode('/', $ecue->ue->filiereCodes());
+                $errors[] = "Ligne {$line} ({$classeCode} / {$codeEcue}) : incompatibilité niveau/filière entre la classe {$classe->code} ({$classe->niveau} · {$classe->filiere?->code}) et l’UE {$ecue->ue->code} ({$ecue->ue->niveau} · {$cibles}).";
+
+                continue;
             }
 
-            $filiere = $filieres->get($filiereCode) ?? $classe->filiere;
+            $classeFiliereCode = strtoupper((string) ($classe->filiere?->code ?? ''));
+
+            if ($classe->niveau === 'L3' && in_array($filiereCode, ['TC', 'TC_L1'], true)) {
+                $errors[] = "Ligne {$line} ({$classeCode} / {$codeEcue}) : en Licence 3 (L3), il n’y a plus de Tronc commun ({$filiereCode}). Utilisez la filière de la classe ({$classeFiliereCode}).";
+
+                continue;
+            }
+
+            if ($classe->niveau === 'L2' && $filiereCode === 'TC_L1') {
+                $errors[] = "Ligne {$line} ({$classeCode} / {$codeEcue}) : TC_L1 est réservé à la Licence 1 (L1).";
+
+                continue;
+            }
+
+            if ($classe->niveau !== 'L1' && $filiereCode !== '' && $filiereCode !== $classeFiliereCode) {
+                $isValidL2Tc = $classe->niveau === 'L2' && $filiereCode === 'TC' && $ecue->ue->isTroncCommunL2();
+                if (! $isValidL2Tc) {
+                    $errors[] = "Ligne {$line} ({$classeCode} / {$codeEcue}) : filiere_code « {$filiereCode} » incohérent avec la classe {$classe->code} ({$classeFiliereCode}).";
+
+                    continue;
+                }
+            }
+
+            // L'affectation porte toujours la filière de la classe (TC_L1 en L1, I/IMT/EEA en L2 et L3)
+            $filiere = $classe->filiere;
 
             $enseignantId = null;
             if ($matEns !== '') {
@@ -500,6 +582,11 @@ class ScolariteImportService
             if ($typeEntite === 'classe') {
                 $niveau = strtoupper($r['niveau'] ?? '');
                 $filiereCode = $niveau === 'L1' ? 'TC_L1' : strtoupper($r['filiere_code'] ?? '');
+                if (in_array($niveau, ['L2', 'L3'], true) && in_array($filiereCode, ['TC_L1', 'TC'], true)) {
+                    $errors[] = "Ligne {$line} ({$code}) : en {$niveau}, une classe doit être rattachée à une filière de spécialité (I, IMT ou EEA) et non à {$filiereCode}.";
+
+                    continue;
+                }
                 $filiere = $filieres->get($filiereCode);
                 if (! $filiere) {
                     $errors[] = "Ligne {$line} ({$code}) : filière « {$filiereCode} » introuvable.";

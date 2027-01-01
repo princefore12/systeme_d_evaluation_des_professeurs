@@ -47,7 +47,7 @@ class CampagneController extends Controller
     {
         $annees = AnneeAcademique::orderByDesc('libelle')->get();
         $classes = Classe::with('filiere')->orderBy('code')->get();
-        $affectations = Affectation::with(['classe', 'ecue.ue', 'enseignant', 'filiere'])
+        $affectations = Affectation::with(['classe', 'ecue.ue.filiere', 'enseignant', 'filiere'])
             ->orderBy('semestre')
             ->orderBy('classe_id')
             ->orderBy('ecue_id')

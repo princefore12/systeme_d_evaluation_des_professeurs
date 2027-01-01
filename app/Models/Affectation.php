@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -82,5 +83,22 @@ class Affectation extends Model
     public function estComplete(): bool
     {
         return $this->enseignant_id !== null;
+    }
+
+    public function scopeForFiliereFilter(Builder $query, int $filiereId): Builder
+    {
+        $table = $this->getTable();
+        $filiere = Filiere::find($filiereId);
+
+        if ($filiere !== null && $filiere->code === 'TC') {
+            return $query
+                ->whereHas('classe', fn (Builder $cq) => $cq->where('niveau', 'L2'))
+                ->whereHas('ecue.ue', fn (Builder $uq) => $uq->where('niveau', 'L2')->where('filiere_id', $filiere->id));
+        }
+
+        return $query->where(function (Builder $q) use ($table, $filiereId): void {
+            $q->where("{$table}.filiere_id", $filiereId)
+                ->orWhereHas('classe', fn (Builder $cq) => $cq->where('filiere_id', $filiereId));
+        });
     }
 }

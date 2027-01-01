@@ -1,59 +1,73 @@
 @startuml 03_architecture_mvc_laravel
 skinparam shadowing false
 skinparam packageStyle rectangle
-title Architecture MVC + Services + Policies — Laravel 11/12 (UTT-LOKO / ITER — 100 % Jetons)
+title Architecture MVC + 10 Services — Laravel 13 (PHP 8.3 / 8.4 · UTT-LOKO / ITER)
 
 package "1. Présentation & Middlewares" {
-  [Blade Back-Office + Chart.js] as V1
-  [Blade /evaluer + Alpine.js\n(Jeton/QR < 100 Ko)] as V2
-  [EnsureRoleMiddleware\n(4 rôles RBAC)] as MW1
-  [StripStudentIpMiddleware\n(Routes /evaluer/*)] as MW2
+  [Blade /evaluer + Alpine.js\n(Urne mobile + localStorage)] as V1
+  [Blade Back-Office + Chart.js] as V2
+  [EnsureRoleMiddleware\n(2 rôles RBAC)] as MW1
+  [StripStudentIp + SecurityHeaders\n(CSP, HSTS, HKDF horaire)] as MW2
 }
 
-package "2. Controllers, FormRequests & Policies" {
+package "2. Contrôleurs HTTP (13)" {
   [TokenVoteController] as C1
-  [ScolariteImportController] as C2
-  [CampagneController &\nFicheSequenceController] as C3
-  [SyntheseCamesController] as C4
-  [CiaqReportController] as C5
+  [Auth · Dashboard · Referentiel\nScolariteImportController] as C2
+  [Campagne · FicheSequence\nAttachmentController] as C3
+  [Resultats · Designation\nSyntheseCamesController] as C4
+  [PlanActionPdca · AuditLogController] as C5
 }
 
-package "3. Services Métier (app/Services/)" {
+package "3. Services Métier (10)" {
   [AnonymizationVoteService] as S1
   [StatisticalAggregationService] as S2
   [CamesComplianceValidator] as S3
-  [CamesPdfGeneratorService\n& TokenCouponPdfService] as S4
-  [ScolariteImportService] as S5
+  [CamesPdfGeneratorService] as S4
+  [TokenCouponPdfService] as S5
+  [FicheSequencePdfService] as S6
+  [CiaqReportPdfService] as S7
+  [StatisticalExcelExportService] as S8
+  [ScolariteImportService] as S9
+  [AuditLoggerService] as S10
 }
 
 package "4. Persistance & Librairies" {
-  database "21 Modèles Eloquent + 2 pivots\n(23 tables MySQL / SQLite)" as DB
+  database "22 Modèles Eloquent + 2 pivots\n(24 tables métier · 25 avec migrations)" as DB
   [barryvdh/laravel-dompdf] as PDF
-  [openspout / laravel-excel] as XLS
-  [Storage Local + SHA-256] as ST
+  [openspout/openspout] as XLS
+  [Storage local privé + HMAC/SHA-256] as ST
 }
 
-V2 --> MW2
+V1 --> MW2
 MW2 --> C1
-V1 --> MW1
+V2 --> MW1
 MW1 --> C2
 MW1 --> C3
 MW1 --> C4
 MW1 --> C5
 
 C1 --> S1
-C2 --> S5
-C3 --> S4
-C4 --> S3
+C2 --> S9
+C2 --> S10
+C3 --> S5
+C3 --> S6
 C4 --> S2
+C4 --> S3
 C4 --> S4
-C5 --> S2
+C4 --> S7
+C4 --> S8
+C5 --> S10
 
 S1 --> DB
 S2 --> DB
 S3 --> DB
 S4 --> PDF
 S4 --> ST
-S5 --> XLS
-S5 --> DB
+S5 --> PDF
+S6 --> PDF
+S7 --> PDF
+S8 --> XLS
+S9 --> XLS
+S9 --> DB
+S10 --> DB
 @enduml

@@ -68,7 +68,7 @@
     <!-- Rangée analytique 1 : Graphique principal barres groupées + Indicateurs RBAC -->
     <div class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
         <x-card title="Couverture des enseignements & fiches de séquence par classe"
-                subtitle="Référentiel 2026–2027 (tronc commun L1 et spécialités I, IMT, EEA)"
+                subtitle="Référentiel 2026–2027 (L1 tronc commun, L2 tronc commun + filières, L3 filières I / IMT / EEA)"
                 :badge="$counts['affectations'].' cours'"
                 class="lg:col-span-2">
             <div class="relative h-72 w-full">

@@ -33,13 +33,13 @@ annee_academique,niveau,semestre,filiere_code,code_ue,intitule_ue,code_ecue,inti
 2026-2027,L2,S4,TC,STIT42,Systèmes et Transmissions Numériques,STIT422,Transmissions numériques,3,18,8,12,1,FOAD utt.groupeloko.online
 2026-2027,L2,S4,TC,STIT43,Réseaux Locaux et Administration Système,STIT431,Réseaux locaux,3,16,8,14,1,FOAD utt.groupeloko.online
 2026-2027,L2,S4,TC,STIT43,Réseaux Locaux et Administration Système,STIT432,Administration des S.E. Réseaux,3,16,8,14,1,FOAD utt.groupeloko.online
-2026-2027,L3,S5,TC,STIT51,Mathématiques de l'information,STIT511,Théorie des graphes,3,20,14,0,0,EDT 2026-2027 + FOAD
-2026-2027,L3,S5,TC,STIT51,Mathématiques de l'information,STIT512,Probabilités et statistiques,3,20,14,0,0,EDT 2026-2027 + FOAD
-2026-2027,L3,S5,TC,STIT52,Management de Projet et Assurance Qualité,STIT521,Gestion de projet,2,18,10,0,0,EDT 2026-2027
-2026-2027,L3,S5,TC,STIT52,Management de Projet et Assurance Qualité,STIT522,Gestion de la qualité,2,18,10,0,0,EDT 2026-2027
-2026-2027,L3,S5,TC,STLA57,Communication Professionnelle et Anglais 5,STLA571,Communication écrite et orale 3,2,14,10,0,0,EDT 2026-2027
-2026-2027,L3,S5,TC,STLA57,Communication Professionnelle et Anglais 5,STLA572,Compréhension 3,2,14,10,0,0,EDT 2026-2027
-2026-2027,L3,S5,TC,STCU58,Entrepreneuriat et Montage de Projet,STCU582,Montage et gestion de projet entrepreneuriat,2,18,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,I/IMT/EEA,STIT51,Mathématiques de l'information,STIT511,Théorie des graphes,3,20,14,0,0,EDT 2026-2027 + FOAD
+2026-2027,L3,S5,I/IMT/EEA,STIT51,Mathématiques de l'information,STIT512,Probabilités et statistiques,3,20,14,0,0,EDT 2026-2027 + FOAD
+2026-2027,L3,S5,I/IMT/EEA,STIT52,Management de Projet et Assurance Qualité,STIT521,Gestion de projet,2,18,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,I/IMT/EEA,STIT52,Management de Projet et Assurance Qualité,STIT522,Gestion de la qualité,2,18,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,I/IMT/EEA,STLA57,Communication Professionnelle et Anglais 5,STLA571,Communication écrite et orale 3,2,14,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,I/IMT/EEA,STLA57,Communication Professionnelle et Anglais 5,STLA572,Compréhension 3,2,14,10,0,0,EDT 2026-2027
+2026-2027,L3,S5,IMT/EEA,STCU58,Entrepreneuriat et Montage de Projet,STCU582,Montage et gestion de projet entrepreneuriat,2,18,10,0,0,EDT 2026-2027
 2026-2027,L3,S5,I,STII53,"Bases, Frameworks et Pratique Logicielle",STII531,Base et Frameworks,3,18,6,16,1,EDT 2026-2027
 2026-2027,L3,S5,I,STII53,"Bases, Frameworks et Pratique Logicielle",STII532,Projet et pratique,3,12,6,22,1,EDT 2026-2027
 2026-2027,L3,S5,I,STII56,Méthodologies et Cycles de Développement Logiciel,STII561,"Méthodes, modèle et cycles de développement",3,20,12,0,0,EDT 2026-2027 (corrigé STII61)

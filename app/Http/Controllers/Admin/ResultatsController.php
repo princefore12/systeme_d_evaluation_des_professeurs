@@ -45,16 +45,10 @@ class ResultatsController extends Controller
             ->orderBy('affectations.ecue_id');
 
         if ($user->isEvaluateur() && $user->filiere_id !== null) {
-            $affQuery->where(function ($q) use ($user): void {
-                $q->where('affectations.filiere_id', $user->filiere_id)
-                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $user->filiere_id));
-            });
+            $affQuery->forFiliereFilter($user->filiere_id);
             $filiereId = $user->filiere_id;
         } elseif ($filiereId) {
-            $affQuery->where(function ($q) use ($filiereId): void {
-                $q->where('affectations.filiere_id', (int) $filiereId)
-                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', (int) $filiereId));
-            });
+            $affQuery->forFiliereFilter((int) $filiereId);
         }
 
         $rows = [];

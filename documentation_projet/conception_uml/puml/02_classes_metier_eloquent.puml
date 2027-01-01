@@ -1,7 +1,7 @@
 @startuml 02_classes_metier_eloquent
 skinparam classAttributeIconSize 0
 skinparam shadowing false
-title Diagramme de Classes Métier UML 2.5 — 21 Modèles Eloquent + 2 Pivots = 23 Tables SQL
+title Diagramme de Classes Métier UML 2.5 — 22 Modèles Eloquent + 2 Pivots = 24 Tables Métier SQL (25 avec migrations)
 
 package "Académique ITER (9)" {
   class Departement {
@@ -9,7 +9,7 @@ package "Académique ITER (9)" {
     -code : string {UQ}
     -intitule : string
     -directeur_nom : string
-    -directeur_titre : string
+    -is_active : bool
   }
   class AnneeAcademique {
     -id : bigint
@@ -20,7 +20,7 @@ package "Académique ITER (9)" {
   }
   class Filiere {
     -id : bigint
-    -code : string
+    -code : enum(TC_L1, TC, I, IMT, EEA)
     -intitule : string
     -niveau_entree : enum(L1, L2)
   }
@@ -29,17 +29,24 @@ package "Académique ITER (9)" {
     -code : string
     -niveau : enum(L1, L2, L3)
   }
-  class Salle <<CSV 2026-2027>> {
+  class Salle <<19 salles campus>> {
     -id : bigint
     -code : string {UQ}
     -intitule : string
-    -batiment_ou_zone : string
+    -batiment_ou_zone : string?
+    -capacite : smallint?
   }
-  class Ue {
+  class Ue <<L3 zéro TC>> {
     -id : bigint
+    -filiere_id : bigint
+    -filieres_cibles : json?
     -code : string(6)
+    -niveau : enum(L1, L2, L3)
     -semestre : string
     -credits_cect : tinyint?
+    +filiereCodes() : array
+    +isTroncCommunL2() : bool
+    +acceptsClasse(classe) : bool
   }
   class Ecue {
     -id : bigint
@@ -67,7 +74,8 @@ package "Académique ITER (9)" {
     -enseignant_id : bigint?
     -salle_id : bigint?
     -creneau_edt : string?
-    -contexte_notes : text?
+    +scopeForFiliereFilter(filiereId)
+    +estComplete() : bool
   }
 }
 
@@ -77,20 +85,24 @@ package "Campagnes & Jetons Jetables (3 + 2 pivots)" {
     -titre : string
     -cible_enseignants : enum(tous, permanents_uniquement)
     -statut : enum(brouillon, ouverte, cloturee)
+    -date_cloture : datetime?
     -seuil_k_anonymat : tinyint = 5
     -plafond_echantillon_cames : tinyint = 50
+    +plafondEmissionJetons(effectif) : int
     +ouvrir() : void
     +cloturer() : void
   }
-  class JetonEvaluation <<Pass jetable>> {
+  class JetonEvaluation <<HMAC-SHA256 poivré>> {
     -id : bigint
-    -token_hash : char(64)
+    -token_hash : char(64) {UQ}
+    -is_hmac_peppered : bool
+    -lot_reference : string(40)?
     -is_epuise : bool
     -epuise_date : date?
-    +verifierEtBruler() : void
+    +hashCode(raw) : string
   }
-  class EmargementJeton {
-    -id : bigint
+  class EmargementJeton <<PK CSPRNG 53 bits>> {
+    -id : bigint {CSPRNG}
     -type_volet : enum(ecue, semestriel)
     -emarge_date : date
   }
@@ -101,32 +113,33 @@ package "Urne Anonyme ARTCI (3 — Zéro FK identité)" {
     -id : bigint
     -code : string {UQ}
     -volet : enum
+    -rubrique_cames : string?
     -inclure_fiche_synthese_cames : bool
-    -type_reponse : enum
     -requiert_tp : bool
   }
-  class SoumissionAnonyme {
-    -id : bigint
+  class SoumissionAnonyme <<PK CSPRNG 53 bits>> {
+    -id : bigint {CSPRNG}
     -uuid : char(36) {UQ}
     -type_volet : enum(ecue, semestriel)
     -submitted_date : date
     -suspect_uniforme : bool
   }
-  class ReponseDetail {
-    -id : bigint
+  class ReponseDetail <<PK CSPRNG · Fisher-Yates>> {
+    -id : bigint {CSPRNG}
     -valeur_numerique : tinyint?
     -valeur_texte : text?
     -masquer_impression : bool
   }
 }
 
-package "Gouvernance CAMES, Fiches Séq., RBAC & PDCA (6)" {
+package "Gouvernance RBAC (2 rôles), Fiches & Séances, CAMES, PDCA & Audit (7)" {
   class User <<Authenticatable Back-Office>> {
     -id : bigint
     -username : string {UQ}
-    -role : enum
+    -role : enum(direction_iter, evaluateur_responsable)
+    -filiere_id : bigint?
     -enseignant_lie_id : bigint?
-    +canEvaluate(aff) : bool
+    +canEvaluateForCames(aff) : bool
   }
   class DesignationEvaluateur <<Note 139.2025>> {
     -id : bigint
@@ -135,15 +148,27 @@ package "Gouvernance CAMES, Fiches Séq., RBAC & PDCA (6)" {
     -autorite_signataire : string
     +estAnterieureA(date) : bool
   }
-  class FicheSequence <<Contrôle Direction ITER>> {
+  class FicheSequence <<1:0..1 Affectation>> {
     -id : bigint
-    -statut_depot : enum(non, retard, a_temps)
+    -statut_depot : enum(non_deposee, retard, a_temps)
     -qualite_remplissage : enum
     -vh_prevu_total : smallint
     -vh_realise_total : smallint
     -couverture_notions : enum
-    -observations_direction : text?
-    +estConforme() : bool
+    +recalculateFromSeances() : void
+  }
+  class SeanceSequence <<22e Modèle Eloquent>> {
+    -id : bigint
+    -date_seance : date
+    -heure_debut : string(5)
+    -heure_fin : string(5)
+    -plage_horaire : string
+    -duree_minutes : smallint
+    -intervenant_nom_complet : string
+    -est_signee : bool
+    -contenu : text
+    -evenement_perturbateur : text?
+    -scan_seance_path : string?
   }
   class SyntheseCames {
     -id : bigint
@@ -161,7 +186,7 @@ package "Gouvernance CAMES, Fiches Séq., RBAC & PDCA (6)" {
     -action_decidee : text
     -statut : enum
   }
-  class AuditLog <<Art. 41 Loi 2013-450>> {
+  class AuditLog <<Art. 41 · CSV safe>> {
     -id : bigint
     -action : string
     -details_json : json
@@ -191,7 +216,9 @@ SoumissionAnonyme "1" *-- "1..*" ReponseDetail
 Question "1" -- "0..*" ReponseDetail
 
 Affectation "1" -- "0..1" FicheSequence
+Affectation "1" *-- "0..*" SeanceSequence
 User "0..1" -- "0..*" FicheSequence
+User "0..1" -- "0..*" SeanceSequence
 User "1" -- "0..*" DesignationEvaluateur
 DesignationEvaluateur "1" -- "0..*" SyntheseCames
 Affectation "1" -- "0..*" SyntheseCames

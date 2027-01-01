@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Affectation;
 use App\Models\Campagne;
 use App\Models\EmargementJeton;
+use App\Models\Filiere;
 use App\Models\Question;
 use App\Models\ReponseDetail;
 use App\Models\SoumissionAnonyme;
@@ -124,9 +125,15 @@ class StatisticalAggregationService
      */
     public function agregerVoletSemestriel(Campagne $campagne, ?int $filiereId = null): array
     {
-        $classes = $filiereId === null
-            ? $campagne->classes()->get()
-            : $campagne->classes()->where('classes.filiere_id', $filiereId)->get();
+        $isTcL2Filter = $filiereId !== null && Filiere::find($filiereId)?->code === 'TC';
+
+        if ($isTcL2Filter) {
+            $classes = $campagne->classes()->where('classes.niveau', 'L2')->get();
+        } elseif ($filiereId === null) {
+            $classes = $campagne->classes()->get();
+        } else {
+            $classes = $campagne->classes()->where('classes.filiere_id', $filiereId)->get();
+        }
 
         $effectifAttendu = (int) $classes->sum(fn ($c): int => (int) ($c->pivot->effectif_attendu ?? 0));
 
@@ -134,18 +141,32 @@ class StatisticalAggregationService
             ->where('campagne_id', $campagne->id)
             ->where('type_volet', EmargementJeton::VOLET_SEMESTRIEL);
 
-        if ($filiereId !== null) {
-            $query->where('filiere_id', $filiereId);
-        }
+        if ($isTcL2Filter) {
+            $classeIds = $classes->pluck('id')->all();
+            if ($classeIds === []) {
+                $soumissions = collect();
+            } else {
+                $soumissions = $query->whereIn('classe_id', $classeIds)
+                    ->get(['id', 'uuid', 'filiere_id', 'suspect_uniforme']);
+                $seuilK = $campagne->seuil_k_anonymat;
+                $countsByFiliere = $soumissions->groupBy('filiere_id')->map->count();
+                $allowedFilieres = $countsByFiliere->filter(fn (int $cnt): bool => $cnt >= $seuilK)->keys()->all();
+                $soumissions = $soumissions->whereIn('filiere_id', $allowedFilieres)->values();
+            }
+        } else {
+            if ($filiereId !== null) {
+                $query->where('filiere_id', $filiereId);
+            }
 
-        $soumissions = $query->get(['id', 'uuid', 'filiere_id', 'suspect_uniforme']);
+            $soumissions = $query->get(['id', 'uuid', 'filiere_id', 'suspect_uniforme']);
 
-        // Protection anti-differencing k-anonymat : en vue consolidée, exclure les filières ayant 0 < N < k
-        if ($filiereId === null) {
-            $seuilK = $campagne->seuil_k_anonymat;
-            $countsByFiliere = $soumissions->groupBy('filiere_id')->map->count();
-            $allowedFilieres = $countsByFiliere->filter(fn (int $cnt): bool => $cnt >= $seuilK)->keys()->all();
-            $soumissions = $soumissions->whereIn('filiere_id', $allowedFilieres)->values();
+            // Protection anti-differencing k-anonymat : en vue consolidée, exclure les filières ayant 0 < N < k
+            if ($filiereId === null) {
+                $seuilK = $campagne->seuil_k_anonymat;
+                $countsByFiliere = $soumissions->groupBy('filiere_id')->map->count();
+                $allowedFilieres = $countsByFiliere->filter(fn (int $cnt): bool => $cnt >= $seuilK)->keys()->all();
+                $soumissions = $soumissions->whereIn('filiere_id', $allowedFilieres)->values();
+            }
         }
 
         $questions = Question::voletSemestriel()->get();
@@ -180,10 +201,7 @@ class StatisticalAggregationService
     {
         $affQuery = $campagne->affectations()->with('ecue');
         if ($filiereId !== null) {
-            $affQuery->where(function ($q) use ($filiereId): void {
-                $q->where('affectations.filiere_id', $filiereId)
-                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $filiereId));
-            });
+            $affQuery->forFiliereFilter($filiereId);
         }
 
         $affectationIds = $affQuery->pluck('affectations.id')->all();

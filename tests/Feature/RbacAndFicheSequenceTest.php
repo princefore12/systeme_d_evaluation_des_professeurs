@@ -25,7 +25,10 @@ use App\Models\SoumissionAnonyme;
 use App\Models\Ue;
 use App\Models\User;
 use App\Services\AnonymizationVoteService;
+use App\Services\CiaqReportPdfService;
+use App\Services\ScolariteImportService;
 use App\Services\StatisticalAggregationService;
+use App\Services\StatisticalExcelExportService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -33,6 +36,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use Tests\TestCase;
 
 class RbacAndFicheSequenceTest extends TestCase
@@ -1033,6 +1037,276 @@ class RbacAndFicheSequenceTest extends TestCase
         // 7) Vérification des entrées d'audit technique
         foreach (['create_classe', 'create_ue', 'create_ecue', 'create_affectation', 'create_enseignant'] as $action) {
             $this->assertTrue(AuditLog::where('action', $action)->exists(), "Audit manquant pour {$action}");
+        }
+    }
+
+    public function test_l2_combines_tronc_commun_and_filieres_while_l3_forbids_tronc_commun(): void
+    {
+        $rfIter = User::where('username', 'rf.iter')->firstOrFail();
+        $annee = AnneeAcademique::courante()->firstOrFail();
+        $filiereTcL1 = Filiere::where('code', 'TC_L1')->firstOrFail();
+        $filiereTc = Filiere::where('code', 'TC')->firstOrFail();
+        $filiereInfo = Filiere::where('code', 'I')->firstOrFail();
+        $filiereImt = Filiere::where('code', 'IMT')->firstOrFail();
+        $filiereEea = Filiere::where('code', 'EEA')->firstOrFail();
+
+        // 1) État seedé : TC = Tronc Commun Licence 2 uniquement, zéro UE de L3 sur TC/TC_L1
+        $this->assertSame('Tronc Commun Licence 2 (ITER)', $filiereTc->intitule);
+        $this->assertSame(108, Affectation::count());
+        $this->assertSame(
+            0,
+            Ue::where('niveau', 'L3')->whereIn('filiere_id', [$filiereTc->id, $filiereTcL1->id])->count(),
+        );
+
+        $this->assertSame(['I', 'IMT', 'EEA'], Ue::where('code', 'STIT51')->firstOrFail()->filiereCodes());
+        $this->assertSame(['IMT', 'EEA'], Ue::where('code', 'STCU58')->firstOrFail()->filiereCodes());
+        $this->assertSame(['TC'], Ue::where('code', 'STIT31')->firstOrFail()->filiereCodes());
+        $this->assertSame(['I'], Ue::where('code', 'STII34')->firstOrFail()->filiereCodes());
+        $this->assertTrue(Ue::where('code', 'STIT31')->firstOrFail()->isTroncCommunL2());
+        $this->assertFalse(Ue::where('code', 'STIT51')->firstOrFail()->isTroncCommunL2());
+
+        // 2) Création UE : TC accepté en L2 (S3), TC rejeté en L3 (S5), L3 multi-filières (I + EEA) accepté sans TC
+        $this->actingAs($rfIter)->post(route('admin.referentiel.ues.store'), [
+            'code' => 'STIT39',
+            'intitule' => 'Projet Transversal L2',
+            'niveau' => 'L2',
+            'semestre' => 'S3',
+            'filiere_id' => $filiereTc->id,
+        ])->assertRedirect(route('admin.referentiel.index', ['tab' => 'maquettes']));
+
+        $ueL2Tc = Ue::where('code', 'STIT39')->firstOrFail();
+        $this->assertSame(['TC'], $ueL2Tc->filiereCodes());
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.ues.store'), [
+            'code' => 'STIT59',
+            'intitule' => 'UE L3 Tronc commun interdite',
+            'niveau' => 'L3',
+            'semestre' => 'S5',
+            'filiere_id' => $filiereTc->id,
+        ])->assertSessionHasErrorsIn('createUe', ['filiere_id']);
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.ues.store'), [
+            'code' => 'STIT58',
+            'intitule' => 'Systèmes Embarqués L3',
+            'niveau' => 'L3',
+            'semestre' => 'S5',
+            'filiere_id' => $filiereInfo->id,
+            'filieres_l3_ids' => [$filiereEea->id],
+        ])->assertRedirect(route('admin.referentiel.index', ['tab' => 'maquettes']));
+
+        $ueL3Multi = Ue::where('code', 'STIT58')->firstOrFail();
+        $this->assertSame(['I', 'EEA'], $ueL3Multi->filiereCodes());
+        $this->assertSame($filiereInfo->id, $ueL3Multi->filiere_id);
+
+        // 3) Création ECUE + Affectations : L2 (TC autorisé pour toutes les filières L2, spécialité I refusée en L2-EEA)
+        // et L3 (I seul refusé en L3-EEA ; I + EEA autorisé en L3-INFO/L3-EEA mais refusé en L3-IMT)
+        $ecueL2Tc = Ecue::create([
+            'ue_id' => $ueL2Tc->id,
+            'code' => 'STIT391',
+            'intitule' => 'Atelier Transversal L2',
+            'vh_cm' => 12,
+            'vh_td' => 12,
+            'vh_tp' => 0,
+            'has_tp' => false,
+        ]);
+        $ecueL3Multi = Ecue::create([
+            'ue_id' => $ueL3Multi->id,
+            'code' => 'STIT581',
+            'intitule' => 'Architecture Embarquée',
+            'vh_cm' => 16,
+            'vh_td' => 8,
+            'vh_tp' => 0,
+            'has_tp' => false,
+        ]);
+
+        $l2Info = Classe::where('code', 'L2-INFO')->firstOrFail();
+        $l2Eea = Classe::where('code', 'L2-EEA')->firstOrFail();
+        $l3Info = Classe::where('code', 'L3-INFO')->firstOrFail();
+        $l3Imt = Classe::where('code', 'L3-IMT')->firstOrFail();
+        $l3Eea = Classe::where('code', 'L3-EEA')->firstOrFail();
+        $ecueStii341 = Ecue::where('code', 'STII341')->firstOrFail();
+        $ecueStii531 = Ecue::where('code', 'STII531')->firstOrFail();
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.affectations.store'), [
+            'annee_academique_id' => $annee->id,
+            'classe_id' => $l2Info->id,
+            'ecue_id' => $ecueL2Tc->id,
+            'semestre' => 'S3',
+        ])->assertRedirect(route('admin.referentiel.index', ['tab' => 'affectations']));
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.affectations.store'), [
+            'annee_academique_id' => $annee->id,
+            'classe_id' => $l2Eea->id,
+            'ecue_id' => $ecueL2Tc->id,
+            'semestre' => 'S3',
+        ])->assertRedirect(route('admin.referentiel.index', ['tab' => 'affectations']));
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.affectations.store'), [
+            'annee_academique_id' => $annee->id,
+            'classe_id' => $l2Eea->id,
+            'ecue_id' => $ecueStii341->id,
+            'semestre' => 'S3',
+        ])->assertSessionHasErrorsIn('createAffectation', ['ecue_id']);
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.affectations.store'), [
+            'annee_academique_id' => $annee->id,
+            'classe_id' => $l3Eea->id,
+            'ecue_id' => $ecueStii531->id,
+            'semestre' => 'S5',
+        ])->assertSessionHasErrorsIn('createAffectation', ['ecue_id']);
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.affectations.store'), [
+            'annee_academique_id' => $annee->id,
+            'classe_id' => $l3Info->id,
+            'ecue_id' => $ecueL3Multi->id,
+            'semestre' => 'S5',
+        ])->assertRedirect(route('admin.referentiel.index', ['tab' => 'affectations']));
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.affectations.store'), [
+            'annee_academique_id' => $annee->id,
+            'classe_id' => $l3Eea->id,
+            'ecue_id' => $ecueL3Multi->id,
+            'semestre' => 'S5',
+        ])->assertRedirect(route('admin.referentiel.index', ['tab' => 'affectations']));
+
+        $this->actingAs($rfIter)->post(route('admin.referentiel.affectations.store'), [
+            'annee_academique_id' => $annee->id,
+            'classe_id' => $l3Imt->id,
+            'ecue_id' => $ecueL3Multi->id,
+            'semestre' => 'S5',
+        ])->assertSessionHasErrorsIn('createAffectation', ['ecue_id']);
+
+        // 4) Import CSV maquettes : rejette L3 + TC, accepte L2 + TC et L3 + I/IMT/EEA
+        $importer = app(ScolariteImportService::class);
+        $tmpCsv = tempnam(sys_get_temp_dir(), 'maquette_test_');
+        $csvPath = $tmpCsv.'.csv';
+        rename($tmpCsv, $csvPath);
+
+        try {
+            $header = 'annee_academique,niveau,semestre,filiere_code,code_ue,intitule_ue,code_ecue,intitule_ecue,credits_cect,vh_cm,vh_td,vh_tp,has_tp,source_donnee';
+            $badL3 = '2026-2027,L3,S5,TC,STIT99,UE L3 Interdite,STIT991,ECUE L3 Interdit,2,12,8,0,0,Test';
+            $okL2 = '2026-2027,L2,S4,TC,STIT49,UE L2 TC Valide,STIT491,ECUE L2 TC Valide,2,12,8,0,0,Test';
+            $okL3 = '2026-2027,L3,S6,I/IMT/EEA,STIT69,UE L3 Multi Valide,STIT691,ECUE L3 Multi Valide,2,12,8,0,0,Test';
+
+            file_put_contents($csvPath, implode("\n", [$header, $badL3, $okL2, $okL3]));
+            $report = $importer->importFile(ScolariteImportService::TYPE_MAQUETTES, $csvPath, 'csv', $rfIter, false);
+
+            $this->assertTrue($report->hasErrors());
+            $this->assertStringContainsString('STIT991', implode(' ', $report->errors));
+            $this->assertStringContainsString('plus de Tronc commun', implode(' ', $report->errors));
+            $this->assertSame(['TC'], Ue::where('code', 'STIT49')->firstOrFail()->filiereCodes());
+            $this->assertSame(['I', 'IMT', 'EEA'], Ue::where('code', 'STIT69')->firstOrFail()->filiereCodes());
+            $this->assertNull(Ue::where('code', 'STIT99')->first());
+        } finally {
+            if (is_file($csvPath)) {
+                unlink($csvPath);
+            }
+        }
+
+        // 5) Filtre /admin/referentiel?tab=affectations&filiere_id={TC} : tableau L2 TC visible, aucun cours L3
+        $response = $this->actingAs($rfIter)->get(route('admin.referentiel.index', [
+            'tab' => 'affectations',
+            'filiere_id' => $filiereTc->id,
+        ]))->assertOk();
+
+        $html = $response->getContent();
+        $this->assertNotFalse($html);
+        $this->assertSame(1, preg_match('/<tbody[^>]*>(.*?)<\/tbody>/s', $html, $matches));
+        $tbody = $matches[1];
+        $this->assertStringContainsString('STIT311', $tbody);
+        $this->assertStringContainsString('TC L2', $tbody);
+        $this->assertStringNotContainsString('STIT511', $tbody);
+        $this->assertStringNotContainsString('L3-INFO', $tbody);
+
+        // 6) Import CSV affectations : rejette L3 + TC et L2-INFO + EEA (pas de contournement silencieux)
+        $tmpAff = tempnam(sys_get_temp_dir(), 'aff_test_');
+        $affPath = $tmpAff.'.csv';
+        rename($tmpAff, $affPath);
+        try {
+            $affHeader = 'annee_academique,semestre,classe_code,filiere_code,code_ecue,matricule_interne_enseignant,salle_principale,creneau_edt';
+            $badL3Aff = '2026-2027,S5,L3-INFO,TC,STIT511,ENS-006,SALLE B12,Samedi 11h-14h';
+            $badL2Aff = '2026-2027,S3,L2-INFO,EEA,STIT311,ENS-006,SALLE B14,Mardi 08h-11h';
+            file_put_contents($affPath, implode("\n", [$affHeader, $badL3Aff, $badL2Aff]));
+
+            $affReport = $importer->importFile(ScolariteImportService::TYPE_AFFECTATIONS, $affPath, 'csv', $rfIter, false);
+            $this->assertTrue($affReport->hasErrors());
+            $this->assertCount(2, $affReport->errors);
+            $this->assertStringContainsString('plus de Tronc commun', $affReport->errors[0]);
+            $this->assertStringContainsString('incohérent avec la classe L2-INFO', $affReport->errors[1]);
+        } finally {
+            if (is_file($affPath)) {
+                unlink($affPath);
+            }
+        }
+
+        // 7) Exports PDF / Excel et Volet B filtrés sur TC (L2 uniquement)
+        $affL2Tc = Affectation::where('classe_id', $l2Info->id)
+            ->whereHas('ecue', fn ($q) => $q->where('code', 'STIT311'))
+            ->firstOrFail();
+        $affL3 = Affectation::where('classe_id', $l3Info->id)
+            ->whereHas('ecue', fn ($q) => $q->where('code', 'STIT511'))
+            ->firstOrFail();
+
+        $campagne = Campagne::create([
+            'departement_id' => Departement::where('code', 'ITER')->firstOrFail()->id,
+            'annee_academique_id' => $annee->id,
+            'titre' => 'Campagne Test TC L2',
+            'semestre' => 'S3',
+            'statut' => Campagne::STATUT_OUVERTE,
+            'cible_enseignants' => Campagne::CIBLE_TOUS,
+            'inclure_volet_semestriel' => true,
+            'seuil_k_anonymat' => 5,
+            'seuil_alerte_participation_pct' => 35,
+            'plafond_echantillon_cames' => 50,
+            'cree_par_user_id' => $rfIter->id,
+        ]);
+        $campagne->classes()->attach($l2Info->id, ['effectif_attendu' => 20]);
+        $campagne->classes()->attach($l3Info->id, ['effectif_attendu' => 15]);
+        $campagne->affectations()->attach([$affL2Tc->id, $affL3->id]);
+
+        for ($i = 0; $i < 5; $i++) {
+            SoumissionAnonyme::create([
+                'uuid' => (string) Str::uuid(),
+                'campagne_id' => $campagne->id,
+                'classe_id' => $l2Info->id,
+                'filiere_id' => $filiereInfo->id,
+                'affectation_id' => null,
+                'type_volet' => 'semestriel',
+                'suspect_uniforme' => false,
+                'submitted_date' => now()->toDateString(),
+            ]);
+        }
+
+        $voletBTc = app(StatisticalAggregationService::class)->agregerVoletSemestriel($campagne, $filiereTc->id);
+        $this->assertSame(20, $voletBTc['effectif_attendu']);
+        $this->assertSame(5, $voletBTc['n_repondants']);
+
+        $pdfResult = app(CiaqReportPdfService::class)->renderPdf($campagne, $filiereTc, $rfIter);
+        $this->assertNotEmpty($pdfResult['binary']);
+        $this->assertSame(64, strlen($pdfResult['sha256']));
+
+        $tmpXlsx = tempnam(sys_get_temp_dir(), 'tc_export_');
+        $xlsxPath = $tmpXlsx.'.xlsx';
+        rename($tmpXlsx, $xlsxPath);
+        try {
+            app(StatisticalExcelExportService::class)->exportXlsx($campagne, $xlsxPath, $filiereTc->id, $rfIter);
+            $reader = new XlsxReader;
+            $reader->open($xlsxPath);
+            $exportedCodes = [];
+            foreach ($reader->getSheetIterator() as $sheet) {
+                foreach ($sheet->getRowIterator() as $rowIdx => $row) {
+                    if ($rowIdx === 1) {
+                        continue;
+                    }
+                    $exportedCodes[] = (string) ($row->toArray()[4] ?? '');
+                }
+            }
+            $reader->close();
+            $this->assertSame(['STIT311'], $exportedCodes);
+        } finally {
+            if (is_file($xlsxPath)) {
+                unlink($xlsxPath);
+            }
         }
     }
 }

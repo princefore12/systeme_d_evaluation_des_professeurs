@@ -1,32 +1,34 @@
 @startuml 04_sequence_vote_anonyme
 autonumber
 skinparam shadowing false
-title Séquence — Vote Anonyme par Jeton Jetable & Barrière ARTCI (Loi 2013-450)
+title Séquence — Vote Anonyme, HMAC-SHA256 poivré, Quota Urne & PK CSPRNG (ARTCI)
 
-actor "Étudiant Répondant\n(Coupon Jeton / QR)" as Etu
-participant "TokenVoteController\n/evaluer <<stripIp>>" as Ctrl
-participant "SubmitVoteRequest" as Req
+actor "Étudiant Répondant\n(Coupon / QR #code=)" as Etu
+participant "TokenVoteController\n<<StripStudentIp + Throttle>>" as Ctrl
 participant "AnonymizationVoteService" as Svc
-database "JetonEvaluation &\nEmargementJeton" as Jeton
-database "SoumissionAnonyme\n& ReponseDetail" as Urne
+database "Campagne & JetonEvaluation\n(HMAC-SHA256 poivré)" as Jeton
+database "EmargementJeton\n(PK CSPRNG 53 bits)" as Emarg
+database "SoumissionAnonyme &\nReponseDetail (Zéro FK)" as Urne
 
-Etu -> Ctrl : POST /evaluer/{volet} (code_jeton, réponses, durée — SANS IP)
-Ctrl -> Req : valider(échelle 1..4|NULL, textes facultatifs, has_tp)
-Req --> Ctrl : données validées
+Etu -> Ctrl : POST /evaluer/verifier (code 8 car., SANS IP stockée)
+note over Ctrl : throttle:evaluer-verify\n(10/min session + 60/min seau HKDF horaire)
+Ctrl -> Jeton : findByRawCode() -> HMAC-SHA256(code, pepper HKDF)
 
-alt Campagne fermée OU jeton invalide/épuisé OU volet déjà émargé sur ce jeton
-  Ctrl -> Jeton : vérifier SHA-256(code), is_epuise=false & unicité volet
-  Ctrl --> Etu : 422 / Jeton invalide, épuisé ou volet déjà soumis
-else Jeton valide et volet non émargé
-  critical DB::transaction() — Barrière d'anonymat ARTCI
-    Ctrl -> Svc : enregistrerVoteAnonyme(token_hash, volet, réponses)
-    Svc -> Jeton : INSERT EmargementJeton(emarge_date=DATE(now))
-    Svc -> Jeton : si tous volets classe votés : is_epuise=true, epuise_date=DATE
-    note over Svc : Génère UUID v4, tronque DATE YYYY-MM-DD,\nZÉRO jeton_id, ZÉRO IP, ZÉRO User-Agent
-    Svc -> Urne : INSERT SoumissionAnonyme(uuid, submitted_date)
-    Svc -> Urne : INSERT N x ReponseDetail(valeur 1..4|NULL)
+alt Coupon invalide / épuisé / clôturé OU quota classe E atteint
+  Jeton --> Ctrl : rejet
+  Ctrl --> Etu : Message d'erreur clair (zéro audit_logs)
+else Coupon valide & place disponible (<= effectif_attendu)
+  Etu -> Ctrl : POST /evaluer/{volet} (réponses 1..4|NULL, textes)
+  critical DB::transaction() + lockForUpdate() — ARTCI & Anti-bourrage
+    Ctrl -> Svc : soumettreVote(code, volet, réponses, durée)
+    Svc -> Jeton : Double garde quota classe <= effectif_attendu
+    Svc -> Emarg : INSERT id=CSPRNG, emarge_date=DATE
+    Svc -> Jeton : si complet : is_epuise=true, epuise_date=DATE
+    note over Svc : UUID v4, DATE YYYY-MM-DD,\nZÉRO jeton_id, ZÉRO IP, mélange Fisher-Yates
+    Svc -> Urne : INSERT SoumissionAnonyme(id=CSPRNG, uuid, submitted_date)
+    Svc -> Urne : INSERT N x ReponseDetail(id=CSPRNG) ordre aléatoire
     Svc --> Ctrl : COMMIT
   end
-  Ctrl --> Etu : 200 OK — Purge localStorage (jeton brûlé si complet)
+  Ctrl --> Etu : 200 OK — Purge localStorage (zéro audit_logs)
 end
 @enduml

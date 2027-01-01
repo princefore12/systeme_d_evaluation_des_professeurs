@@ -23,7 +23,7 @@
 | **Classes / Groupes réels (`L1-G1..G3`, `L2`, `L3`)** | **9** | [4_classes_et_salles_iter.csv](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/donnees_seeders_laravel/4_classes_et_salles_iter.csv) |
 | **Salles du campus Marcory Zone 4C** | **19** *(`SALLE 9`, `SALLE B1`..`B20` hors B9/B11)* | [4_classes_et_salles_iter.csv](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/donnees_seeders_laravel/4_classes_et_salles_iter.csv) |
 
-> **Remarque de fiabilité :** Les crédits CECT (`credits_cect`), volumes horaires (`vh_cm`, `vh_td`, `vh_tp`), statuts `permanent`/`vacataire` et grades CAMES contenus dans les CSV sont des **valeurs initiales de démonstration** (conformes à la norme CAMES `1 CECT = 20–30 h`), ces colonnes n'étant pas publiées dans les emplois du temps PDF ni sur la FOAD publique. Ils restent intégralement modifiables via l'import Excel/CSV de la scolarité (`Q8`).
+> **Remarque de fiabilité :** Les crédits CECT (`credits_cect`), volumes horaires (`vh_cm`, `vh_td`, `vh_tp`), statuts `permanent`/`vacataire` et grades CAMES contenus dans les CSV sont des **valeurs initiales de référence** (conformes à la norme CAMES `1 CECT = 20–30 h`), ces colonnes n'étant pas publiées dans les emplois du temps PDF ni sur la FOAD publique. Ils restent intégralement modifiables via l'import Excel/CSV de la scolarité (`Q8`).
 
 ---
 
@@ -142,16 +142,18 @@ Conformément à la décision `Q2`/`Q3` de **M. GNENESSIO ROBERT** (*Départemen
 
 ### 4.5. Licence 3 — Semestre 5 (`EDT 2026–2027` + compléments FOAD : `21 UE` · `29 ECUE`)
 
-#### A. Tronc commun Licence 3 (`L3-INFO`, `L3-IMT`, `L3-EEA` : `4 UE` · `7 ECUE`)
-| Code UE | Intitulé UE | Code ECUE | Intitulé ECUE | Enseignant(s) 2026–2027 | TP ? |
-| :--- | :--- | :--- | :--- | :--- | :-: |
-| **`STIT51`** | **Mathématiques de l'information** *(FOAD)* | **`STIT511`** | **Théorie des graphes** | `M. N'GUESSAN` (INFO, IMT, EEA) | `0` |
-| **`STIT51`** | **Mathématiques de l'information** *(FOAD)* | **`STIT512`** | **Probabilités et statistiques** | `M. YAVO` (INFO, IMT, EEA) | `0` |
-| `STIT52` | Management de Projet et Assurance Qualité | `STIT521` | Gestion de projet | `M. N'GBESSO` (INFO, IMT, EEA) | `0` |
-| `STIT52` | Management de Projet et Assurance Qualité | `STIT522` | Gestion de la qualité | `M. N'GBESSO` (INFO, IMT, EEA) | `0` |
-| `STLA57` | Communication Professionnelle et Anglais 5 | `STLA571` | Communication écrite et orale 3 | `M. KONE AMIDOU` (INFO, IMT, EEA) | `0` |
-| `STLA57` | Communication Professionnelle et Anglais 5 | `STLA572` | Compréhension 3 | `M. N'GUESSAN BI` (INFO, IMT, EEA) | `0` |
-| `STCU58` | Entrepreneuriat et Montage de Projet | `STCU582` | Montage et gestion de projet entrepreneuriat | `M. KOKOBOU` (IMT, EEA) | `0` |
+#### A. Enseignements inter-filières Licence 3 (`L3-INFO`, `L3-IMT`, `L3-EEA` — sans tronc commun : `4 UE` · `7 ECUE`)
+> En Licence 3, il n'y a plus de cours de tronc commun (`TC`). Les enseignements ci-dessous sont rattachés directement aux filières concernées (`I`, `IMT`, `EEA`) et dispensés séparément dans chaque classe.
+
+| Code UE | Intitulé UE | Filières | Code ECUE | Intitulé ECUE | Enseignant(s) 2026–2027 | TP ? |
+| :--- | :--- | :-: | :--- | :--- | :--- | :-: |
+| **`STIT51`** | **Mathématiques de l'information** *(FOAD)* | `I/IMT/EEA` | **`STIT511`** | **Théorie des graphes** | `M. N'GUESSAN` (INFO, IMT, EEA) | `0` |
+| **`STIT51`** | **Mathématiques de l'information** *(FOAD)* | `I/IMT/EEA` | **`STIT512`** | **Probabilités et statistiques** | `M. YAVO` (INFO, IMT, EEA) | `0` |
+| `STIT52` | Management de Projet et Assurance Qualité | `I/IMT/EEA` | `STIT521` | Gestion de projet | `M. N'GBESSO` (INFO, IMT, EEA) | `0` |
+| `STIT52` | Management de Projet et Assurance Qualité | `I/IMT/EEA` | `STIT522` | Gestion de la qualité | `M. N'GBESSO` (INFO, IMT, EEA) | `0` |
+| `STLA57` | Communication Professionnelle et Anglais 5 | `I/IMT/EEA` | `STLA571` | Communication écrite et orale 3 | `M. KONE AMIDOU` (INFO, IMT, EEA) | `0` |
+| `STLA57` | Communication Professionnelle et Anglais 5 | `I/IMT/EEA` | `STLA572` | Compréhension 3 | `M. N'GUESSAN BI` (INFO, IMT, EEA) | `0` |
+| `STCU58` | Entrepreneuriat et Montage de Projet | `IMT/EEA` | `STCU582` | Montage et gestion de projet entrepreneuriat | `M. KOKOBOU` (IMT, EEA) | `0` |
 
 #### B. Spécialité `L3-INFO` — Filière `I` (`6 UE` · `7 ECUE`)
 | Code UE | Intitulé UE | Code ECUE | Intitulé ECUE | Enseignant / Source | TP ? |
@@ -227,4 +229,4 @@ Salles effectivement utilisées par les promotions `L1`, `L2` et `L3` ITER sur l
 - **Hors Bâtiment B** : `SALLE 9` *(cours L1-G1/G2/G3 & L2-EEA)*
 - **Bâtiment B (18 salles identifiées)** : `SALLE B1`, `SALLE B2`, `SALLE B3`, `SALLE B4`, `SALLE B5`, `SALLE B6`, `SALLE B7`, `SALLE B8`, `SALLE B10`, `SALLE B12`, `SALLE B13`, `SALLE B14`, `SALLE B15`, `SALLE B16`, `SALLE B17`, `SALLE B18`, `SALLE B19`, `SALLE B20` *(les salles B9 et B11 n'apparaissent sur aucun des 3 PDF fournis)*.
 
-*Astuce démonstration Jury L3 :* Ces 19 libellés réels peuvent être référencés dans le module **Volet B — Infrastructures pédagogiques** et dans les **Plans d'action PDCA (`C.1.4.6.5`)** (ex. *« Remplacement du vidéoprojecteur en SALLE B13 »* ou *« Renforcement de la couverture Wi-Fi entre SALLE B12 et SALLE B14 »*).
+*Note d'exploitation :* Ces 19 libellés réels peuvent être référencés dans le module **Volet B — Infrastructures pédagogiques** et dans les **Plans d'action PDCA (`C.1.4.6.5`)** (ex. *« Remplacement du vidéoprojecteur en SALLE B13 »* ou *« Renforcement de la couverture Wi-Fi entre SALLE B12 et SALLE B14 »*).

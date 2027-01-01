@@ -43,7 +43,7 @@ class BackOfficeUserSeeder extends Seeder
                 'password' => $initialPassword,
                 'nom_complet' => 'Responsable de Filière ITER',
                 'role' => User::ROLE_EVALUATEUR,
-                'fonction_qualite' => 'Responsable de Filière ITER (Tronc commun, I, IMT, EEA — L1 à L3)',
+                'fonction_qualite' => 'Responsable de Filière ITER (Tronc commun L1/L2 et filières I, IMT, EEA — L1 à L3)',
                 'filiere_id' => null,
                 'enseignant_lie_id' => null,
                 'is_actif' => true,

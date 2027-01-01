@@ -15,8 +15,24 @@
 
         $defaultAnneeId = (string) ($anneeCourante?->id ?? $annees->first()?->id ?? '');
         $tcL1Filiere = $filieres->firstWhere('code', 'TC_L1');
-        $specialiteFilieres = $filieres->filter(fn ($f): bool => ! in_array($f->code, ['TC_L1', 'TC'], true))->values();
+        $tcL2Filiere = $filieres->firstWhere('code', 'TC');
+        $specialiteFilieres = $filieres->filter(fn ($f): bool => in_array($f->code, \App\Models\Ue::SPECIALITE_CODES, true))->values();
         $ueFilieresL23 = $filieres->filter(fn ($f): bool => $f->code !== 'TC_L1')->values();
+
+        $classeMetaMap = $classes->mapWithKeys(fn ($cl): array => [
+            (string) $cl->id => [
+                'niveau' => $cl->niveau,
+                'filiereCode' => (string) ($cl->filiere?->code ?? ''),
+            ],
+        ])->all();
+
+        $ecueMetaMap = $ecues->mapWithKeys(fn ($ecue): array => [
+            (string) $ecue->id => [
+                'niveau' => (string) ($ecue->ue?->niveau ?? ''),
+                'semestre' => (string) ($ecue->ue?->semestre ?? ''),
+                'filieres' => $ecue->ue ? $ecue->ue->filiereCodes() : [],
+            ],
+        ])->all();
 
         $oldAff = $errors->createAffectation->any();
         $oldEns = $errors->createEnseignant->any();
@@ -45,7 +61,7 @@
                     $ue->intitule,
                     $ue->niveau,
                     $ue->semestre,
-                    $ue->filiere->code,
+                    implode(' ', $ue->filiereCodes()),
                     $ue->ecues->pluck('code')->implode(' '),
                     $ue->ecues->pluck('intitule')->implode(' '),
                 ])),
@@ -185,6 +201,9 @@
                                     <td class="px-3 py-2.5">
                                         <span class="font-mono font-bold text-primary">{{ $aff->ecue->code }}</span>
                                         <span class="font-medium text-foreground">— {{ $aff->ecue->intitule }}</span>
+                                        @if ($aff->classe->niveau === 'L2' && $aff->ecue->ue?->isTroncCommunL2())
+                                            <x-badge variant="warning" class="ml-1">TC L2</x-badge>
+                                        @endif
                                         @if ($aff->ecue->has_tp)
                                             <x-badge variant="info" class="ml-1">TP</x-badge>
                                         @endif
@@ -232,7 +251,34 @@
                      title="Créer une affectation pédagogique"
                      max-width="lg"
                      :default-open="$oldAff">
-                <form method="POST" action="{{ route('admin.referentiel.affectations.store') }}" class="space-y-4 text-xs">
+                <form method="POST"
+                      action="{{ route('admin.referentiel.affectations.store') }}"
+                      x-data="{
+                          classeId: @js($oldAff ? (string) old('classe_id', '') : ''),
+                          ecueId: @js($oldAff ? (string) old('ecue_id', '') : ''),
+                          semestre: @js($oldAff ? (string) old('semestre', 'S5') : 'S5'),
+                          classeMeta: @js($classeMetaMap),
+                          ecueMeta: @js($ecueMetaMap),
+                          ecueCompatible(id) {
+                              if (!this.classeId || !this.classeMeta[this.classeId]) return true;
+                              const cl = this.classeMeta[this.classeId];
+                              const ec = this.ecueMeta[id];
+                              if (!ec) return true;
+                              if (ec.niveau !== cl.niveau) return false;
+                              if (cl.niveau === 'L1') return cl.filiereCode === 'TC_L1';
+                              if (cl.niveau === 'L2') return ec.filieres.includes('TC') || ec.filieres.includes(cl.filiereCode);
+                              return ec.filieres.includes(cl.filiereCode);
+                          },
+                          syncClasse() {
+                              const cl = this.classeMeta[this.classeId];
+                              if (!cl) return;
+                              if (cl.niveau === 'L1' && !['S1', 'S2'].includes(this.semestre)) this.semestre = 'S1';
+                              if (cl.niveau === 'L2' && !['S3', 'S4'].includes(this.semestre)) this.semestre = 'S3';
+                              if (cl.niveau === 'L3' && !['S5', 'S6'].includes(this.semestre)) this.semestre = 'S5';
+                              if (this.ecueId && !this.ecueCompatible(this.ecueId)) this.ecueId = '';
+                          }
+                      }"
+                      class="space-y-4 text-xs">
                     @csrf
                     @if ($oldAff)
                         <x-alert variant="danger" title="Veuillez corriger les champs suivants">
@@ -245,7 +291,7 @@
                     @endif
 
                     <p class="rounded-xl border border-border-subtle bg-surface-subtle p-3 text-muted-foreground">
-                        Une affectation relie une <strong class="text-foreground">classe</strong> et un <strong class="text-foreground">ECUE de même niveau</strong> afin que le cours soit sélectionnable dans les campagnes et les fiches de séquence.
+                        Une affectation relie une <strong class="text-foreground">classe</strong> et un <strong class="text-foreground">ECUE compatible</strong> (L1 : TC_L1 · L2 : TC L2 ou sa filière · L3 : uniquement sa filière, sans tronc commun).
                     </p>
 
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -266,10 +312,11 @@
                             <label for="new_aff_semestre" class="block font-bold text-foreground">Semestre *</label>
                             <select id="new_aff_semestre"
                                     name="semestre"
+                                    x-model="semestre"
                                     required
                                     class="mt-1 min-h-9.5 w-full rounded-lg border border-border bg-surface-subtle px-3 py-1.5 text-sm text-foreground focus:border-primary focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25">
                                 @foreach (['S1' => 'S1 (L1)', 'S2' => 'S2 (L1)', 'S3' => 'S3 (L2)', 'S4' => 'S4 (L2)', 'S5' => 'S5 (L3)', 'S6' => 'S6 (L3)'] as $semCode => $semLabel)
-                                    <option value="{{ $semCode }}" @selected(($oldAff ? old('semestre', 'S5') : 'S5') === $semCode)>{{ $semLabel }}</option>
+                                    <option value="{{ $semCode }}">{{ $semLabel }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -279,11 +326,13 @@
                         <label for="new_aff_classe" class="block font-bold text-foreground">Classe *</label>
                         <select id="new_aff_classe"
                                 name="classe_id"
+                                x-model="classeId"
+                                @change="syncClasse()"
                                 required
                                 class="mt-1 min-h-9.5 w-full rounded-lg border border-border bg-surface-subtle px-3 py-1.5 text-sm text-foreground focus:border-primary focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25">
                             <option value="">— Sélectionner une classe —</option>
                             @foreach ($classes as $cl)
-                                <option value="{{ $cl->id }}" @selected($oldAff && (string) old('classe_id') === (string) $cl->id)>
+                                <option value="{{ $cl->id }}">
                                     {{ $cl->code }} — {{ $cl->intitule }} ({{ $cl->niveau }} · {{ $cl->filiere->code }})
                                 </option>
                             @endforeach
@@ -294,12 +343,15 @@
                         <label for="new_aff_ecue" class="block font-bold text-foreground">ECUE *</label>
                         <select id="new_aff_ecue"
                                 name="ecue_id"
+                                x-model="ecueId"
                                 required
                                 class="mt-1 min-h-9.5 w-full rounded-lg border border-border bg-surface-subtle px-3 py-1.5 text-sm text-foreground focus:border-primary focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25">
                             <option value="">— Sélectionner un ECUE —</option>
                             @foreach ($ecues as $ecue)
-                                <option value="{{ $ecue->id }}" @selected($oldAff && (string) old('ecue_id') === (string) $ecue->id)>
-                                    [{{ $ecue->ue->niveau }} · {{ $ecue->ue->semestre }}] {{ $ecue->code }} — {{ $ecue->intitule }}
+                                @php $ecueFilieresLabel = implode('/', $ecue->ue->filiereCodes()); @endphp
+                                <option value="{{ $ecue->id }}"
+                                        :disabled="!ecueCompatible('{{ $ecue->id }}')">
+                                    [{{ $ecue->ue->niveau }} · {{ $ecue->ue->semestre }} · {{ $ecueFilieresLabel }}] {{ $ecue->code }} — {{ $ecue->intitule }}
                                 </option>
                             @endforeach
                         </select>
@@ -650,7 +702,15 @@
                                         <x-badge variant="neutral">{{ $ue->credits_cect }} CECT</x-badge>
                                     @endif
                                     <x-badge>{{ $ue->niveau }} · {{ $ue->semestre }}</x-badge>
-                                    <x-badge variant="info">{{ $ue->filiere->code }}</x-badge>
+                                    @foreach ($ue->filiereCodes() as $fCode)
+                                        @if ($fCode === 'TC_L1')
+                                            <x-badge variant="info">TC_L1 · Tronc commun L1</x-badge>
+                                        @elseif ($fCode === 'TC')
+                                            <x-badge variant="warning">TC · Tronc commun L2</x-badge>
+                                        @else
+                                            <x-badge variant="info">{{ $fCode }}</x-badge>
+                                        @endif
+                                    @endforeach
                                     <button type="button"
                                             @click="openCreateEcue('{{ $ue->id }}')"
                                             class="cursor-pointer rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -705,6 +765,7 @@
                           semestre: @js($initUeSemestre),
                           filiereId: @js($initUeFiliere),
                           tcL1Id: @js((string) ($tcL1Filiere?->id ?? '')),
+                          tcL2Id: @js((string) ($tcL2Filiere?->id ?? '')),
                           defaultL23FiliereId: @js((string) ($specialiteFilieres->first()?->id ?? $ueFilieresL23->first()?->id ?? '')),
                           syncNiveau() {
                               if (this.niveau === 'L1') {
@@ -715,7 +776,9 @@
                                   if (this.filiereId === this.tcL1Id && this.defaultL23FiliereId) this.filiereId = this.defaultL23FiliereId;
                               } else {
                                   if (!['S5', 'S6'].includes(this.semestre)) this.semestre = 'S5';
-                                  if (this.filiereId === this.tcL1Id && this.defaultL23FiliereId) this.filiereId = this.defaultL23FiliereId;
+                                  if ([this.tcL1Id, this.tcL2Id].includes(String(this.filiereId)) && this.defaultL23FiliereId) {
+                                      this.filiereId = this.defaultL23FiliereId;
+                                  }
                               }
                           }
                       }"
@@ -805,14 +868,33 @@
                                 class="mt-1 min-h-9.5 w-full rounded-lg border border-border bg-surface-subtle px-3 py-1.5 text-sm focus:border-primary focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25">
                             @foreach ($filieres as $fil)
                                 <option value="{{ $fil->id }}"
-                                        :disabled="niveau === 'L1' ? '{{ $fil->code }}' !== 'TC_L1' : '{{ $fil->code }}' === 'TC_L1'">
+                                        :disabled="niveau === 'L1' ? '{{ $fil->code }}' !== 'TC_L1' : (niveau === 'L2' ? '{{ $fil->code }}' === 'TC_L1' : ['TC_L1', 'TC'].includes('{{ $fil->code }}'))">
                                     {{ $fil->code }} — {{ $fil->intitule }}
                                 </option>
                             @endforeach
                         </select>
                         <p class="mt-1 text-[11px] text-muted-foreground">
-                            En L1, les UE relèvent du Tronc Commun (TC_L1). En L2 et L3, choisissez TC (transversal), I, IMT ou EEA.
+                            L1 : Tronc commun L1 (TC_L1). L2 : Tronc commun L2 (TC) ou filière (I, IMT, EEA). L3 : filières uniquement (I, IMT, EEA — aucun tronc commun en L3).
                         </p>
+                    </div>
+
+                    <div x-show="niveau === 'L3'" x-cloak class="rounded-xl border border-border-subtle bg-surface-subtle/70 p-3">
+                        <p class="font-bold text-foreground">Autres filières L3 concernées (facultatif)</p>
+                        <p class="mt-0.5 text-[11px] text-muted-foreground">
+                            Si ce même code d’UE est également dispensé séparément dans d’autres classes de L3 (hors tronc commun), cochez-les ici :
+                        </p>
+                        <div class="mt-2 flex flex-wrap gap-3">
+                            @foreach ($specialiteFilieres as $specFil)
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-foreground">
+                                    <input type="checkbox"
+                                           name="filieres_l3_ids[]"
+                                           value="{{ $specFil->id }}"
+                                           @checked($oldUe && in_array((string) $specFil->id, array_map('strval', (array) old('filieres_l3_ids', [])), true))
+                                           class="h-4 w-4 rounded border-border accent-primary">
+                                    <span>{{ $specFil->code }} — {{ $specFil->intitule }}</span>
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
 
                     <div class="flex justify-end gap-2 pt-2">
@@ -859,7 +941,7 @@
                                 class="mt-1 min-h-9.5 w-full rounded-lg border border-border bg-surface-subtle px-3 py-1.5 text-sm focus:border-primary focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25">
                             <option value="">— Sélectionner une UE —</option>
                             @foreach ($ues as $ue)
-                                <option value="{{ $ue->id }}">{{ $ue->code }} — {{ $ue->intitule }} ({{ $ue->niveau }} · {{ $ue->semestre }} · {{ $ue->filiere->code }})</option>
+                                <option value="{{ $ue->id }}">{{ $ue->code }} — {{ $ue->intitule }} ({{ $ue->niveau }} · {{ $ue->semestre }} · {{ implode('/', $ue->filiereCodes()) }})</option>
                             @endforeach
                         </select>
                     </div>
@@ -1188,9 +1270,9 @@
                                     @change="syncNiveau()"
                                     required
                                     class="mt-1 min-h-9.5 w-full rounded-lg border border-border bg-surface-subtle px-3 py-1.5 text-sm focus:border-primary focus:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25">
-                                <option value="L1">L1 — Tronc commun</option>
-                                <option value="L2">L2 — Spécialité</option>
-                                <option value="L3">L3 — Spécialité</option>
+                                <option value="L1">L1 — Tronc commun (TC_L1)</option>
+                                <option value="L2">L2 — Filière (I, IMT, EEA) + cours de Tronc commun L2</option>
+                                <option value="L3">L3 — Filière uniquement (I, IMT, EEA · sans tronc commun)</option>
                             </select>
                         </div>
                     </div>

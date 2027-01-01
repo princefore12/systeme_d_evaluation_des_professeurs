@@ -1,28 +1,28 @@
 @startuml 07_etats_et_activite
 skinparam shadowing false
-title États-Transitions (Campagne, SyntheseCames) & Activité du Vote par Jeton (/evaluer)
+title États-Transitions (Campagne, SyntheseCames) & Activité /evaluer (Laravel 13)
 
 state "A. Cycle de vie Campagne & Jetons (Q4)" as Camp {
-  [*] --> Brouillon : Affectations & effectifs_attendus saisis
-  Brouillon --> Ouverte : ouvrir() [génère jetons pass]
-  Ouverte --> Cloturee : cloturer() [expire jetons restants]
+  [*] --> Brouillon : Affectations, date_cloture? & E saisis
+  Brouillon --> Ouverte : ouvrir() [INIT + SEC <= plafond]
+  Ouverte --> Cloturee : cloturer() / auto date_cloture [HMAC brouillés]
   Cloturee --> [*]
 }
 
 state "B. Cycle de vie SyntheseCames (Note 139.2025)" as Syn {
   [*] --> SyntheseBrouillon : 3 encadrés saisis (N >= 5)
-  SyntheseBrouillon --> ValideePdfScelle : valider() [5 garde-fous CAMES]
+  SyntheseBrouillon --> ValideePdfScelle : exportPdf() [5 garde-fous + SHA-256]
   ValideePdfScelle --> RemiseEnEntretien : remettreEnEntretien() (Q18)
   RemiseEnEntretien --> [*]
 }
 
 note right of Camp
   Activité Parcours Répondant (/evaluer) :
-  1. Saisie code jeton 8 car. ou scan QR coupon
-  2. Volet non émargé ?
-     - Volet A (26+3 CAMES + 2 ITER, +3 TP si has_tp==true)
-     - Volet B (14+2 Org. & Infra., 1x/jeton)
-  3. Sauvegarde continue localStorage
-  4. Soumettre DB::transaction() (+ brûler jeton si complet)
+  1. Code 8 car. ou scan QR #code= (URL nettoyée)
+  2. Vérification quota classe <= effectif_attendu
+  3. Volet A (26+3 CAMES + 2 ITER, +3 TP si has_tp==true)
+     OU Volet B (14+2 Org. & Infra., 1x/coupon)
+  4. Sauvegarde continue localStorage
+  5. DB::transaction() : CSPRNG + Fisher-Yates + brûlage + purge
 end note
 @enduml

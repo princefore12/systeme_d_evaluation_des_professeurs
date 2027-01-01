@@ -1,26 +1,32 @@
 @startuml 06_sequence_import_scolarite
 autonumber
 skinparam shadowing false
-title Séquence — Import Transactionnel des 4 CSV/Excel Scolarité (Q8 — sans étudiants)
+title Séquence — Import Transactionnel des 4 CSV/Excel Scolarité (Q8 · Règles L1/L2/L3)
 
-actor "Admin Scolarité" as Adm
+actor "Directeur ITER / rf.iter" as Adm
 participant "ScolariteImportController" as Ctrl
 participant "ScolariteImportService\n(OpenSpout)" as Svc
 database "DB::transaction\n(Référentiel ITER)" as DB
 database "AuditLog" as Aud
 
-Adm -> Ctrl : POST /admin/imports/{type} (.csv / .xlsx UTF-8)
-Ctrl -> Svc : importer(type, fichier)
-Svc -> Svc : vérifier en-têtes normalisés
+Adm -> Ctrl : POST /admin/imports/{type} (.csv / .xlsx UTF-8, max 10 Mo)
+Ctrl -> Svc : importFile(type, path, ext)
+Svc -> Svc : contrôle zip-bomb (<= 20 Mo) & en-têtes normalisés
 
-loop Pour chaque ligne des 4 CSV/XLSX (enseignants | maquettes | affectations | classes & salles)
-  note over Svc : Gestion null-safe CSV 2026-2027 :\nprenoms? (18/22 profs), enseignant_id? (STIM511),\nsalle_id?, L1 => TC_L1 (Q3), has_tp=1 si vh_tp>0,\nzéro fichier étudiants (effectifs saisis par campagne)
-  Svc -> DB : updateOrCreate(Salle / Classe / Enseignant / UE / ECUE)
-  Svc -> DB : updateOrCreate(Affectation[classe, ecue, ens?, salle?])
-  DB --> Svc : créée / mise à jour / erreur ligne
+loop Pour chaque ligne (classes/salles | enseignants | maquettes | affectations)
+  note over Svc
+    L1 => force TC_L1 (Q3)
+    L2 => TC (Tronc commun L2) ou I/IMT/EEA
+    L3 => I/IMT/EEA uniquement (TC / TC_L1 rejetés)
+    Null-safe : prenoms?, enseignant_id? (STIM511), salle_id?, has_tp auto
+  end note
+  Svc -> DB : updateOrCreate(Salle / Classe / Enseignant / UE[filieres_cibles] / ECUE)
+  Svc -> Svc : vérifier Ue::acceptsClasse(classe) & cohérence filiere_code
+  Svc -> DB : updateOrCreate(Affectation -> filiere_id = classe.filiere_id)
+  DB --> Svc : créée / mise à jour / avertissement / erreur ligne
 end
 
 Svc -> Aud : AuditLog('import_scolarite', stats_json)
 Svc --> Ctrl : ImportReportDTO
-Ctrl --> Adm : Rapport récapitulatif ligne par ligne
+Ctrl --> Adm : Rapport détaillé ligne par ligne (zéro import étudiant)
 @enduml

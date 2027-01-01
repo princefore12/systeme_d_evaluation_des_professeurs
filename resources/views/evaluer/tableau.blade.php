@@ -204,6 +204,13 @@
                                                 {{ $aff->ecue->ue->code }}
                                             </span>
                                         @endif
+                                        @if ($classe->niveau === 'L2' && $aff->ecue->ue)
+                                            @if ($aff->ecue->ue->isTroncCommunL2())
+                                                <x-badge variant="warning">Tronc commun L2</x-badge>
+                                            @else
+                                                <x-badge variant="neutral">Filière {{ $classe->filiere?->code }}</x-badge>
+                                            @endif
+                                        @endif
                                         @if ($aff->ecue->requiertBlocTp())
                                             <x-badge variant="info" :dot="true">Inclut bloc TP</x-badge>
                                         @endif

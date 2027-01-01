@@ -48,15 +48,9 @@ class FicheSequenceController extends Controller
             ->orderBy('ecue_id');
 
         if ($user->isEvaluateur() && $user->filiere_id !== null) {
-            $query->where(function ($q) use ($user): void {
-                $q->where('filiere_id', $user->filiere_id)
-                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $user->filiere_id));
-            });
+            $query->forFiliereFilter($user->filiere_id);
         } elseif ($filiereId !== null) {
-            $query->where(function ($q) use ($filiereId): void {
-                $q->where('filiere_id', (int) $filiereId)
-                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', (int) $filiereId));
-            });
+            $query->forFiliereFilter((int) $filiereId);
         }
 
         return view('admin.fiches-sequences.index', [

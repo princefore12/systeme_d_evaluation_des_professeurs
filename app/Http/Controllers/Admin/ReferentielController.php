@@ -49,12 +49,12 @@ class ReferentielController extends Controller
         $ues = Ue::with(['filiere', 'ecues'])->orderBy('niveau')->orderBy('semestre')->orderBy('code')->get();
         $ecues = Ecue::with('ue.filiere')->orderBy('code')->get();
 
-        $affQuery = Affectation::with(['classe', 'filiere', 'ecue.ue', 'enseignant', 'salle'])
+        $affQuery = Affectation::with(['classe.filiere', 'filiere', 'ecue.ue.filiere', 'enseignant', 'salle'])
             ->orderBy('classe_id')
             ->orderBy('semestre')
             ->orderBy('ecue_id');
         if ($filiereId) {
-            $affQuery->where('filiere_id', (int) $filiereId);
+            $affQuery->forFiliereFilter((int) $filiereId);
         }
 
         return view('admin.referentiel.index', [
@@ -210,6 +210,8 @@ class ReferentielController extends Controller
 
         $data = $request->validateWithBag('createUe', [
             'filiere_id' => ['required', 'integer', 'exists:filieres,id'],
+            'filieres_l3_ids' => ['nullable', 'array'],
+            'filieres_l3_ids.*' => ['integer', 'exists:filieres,id'],
             'code' => ['required', 'string', 'max:10', 'unique:ues,code'],
             'intitule' => ['required', 'string', 'max:180'],
             'niveau' => ['required', 'in:L1,L2,L3'],
@@ -226,20 +228,51 @@ class ReferentielController extends Controller
 
         $filiere = Filiere::findOrFail((int) $data['filiere_id']);
 
-        if ($data['niveau'] === 'L1' && $filiere->code !== 'TC_L1') {
-            throw ValidationException::withMessages([
-                'filiere_id' => 'En Licence 1 (L1), une UE relève obligatoirement du Tronc Commun L1 (TC_L1).',
-            ])->errorBag('createUe');
-        }
+        if ($data['niveau'] === 'L1') {
+            if ($filiere->code !== 'TC_L1') {
+                throw ValidationException::withMessages([
+                    'filiere_id' => 'En Licence 1 (L1), une UE relève obligatoirement du Tronc Commun L1 (TC_L1).',
+                ])->errorBag('createUe');
+            }
+            $filieresCibles = ['TC_L1'];
+        } elseif ($data['niveau'] === 'L2') {
+            if ($filiere->code === 'TC_L1') {
+                throw ValidationException::withMessages([
+                    'filiere_id' => 'En Licence 2 (L2), choisissez le Tronc commun L2 (TC) ou une filière de spécialité (I, IMT ou EEA).',
+                ])->errorBag('createUe');
+            }
+            $filieresCibles = [$filiere->code];
+        } else {
+            if (in_array($filiere->code, ['TC_L1', 'TC'], true)) {
+                throw ValidationException::withMessages([
+                    'filiere_id' => 'En Licence 3 (L3), il n’y a plus de cours de Tronc commun : sélectionnez uniquement une filière de spécialité (I, IMT ou EEA).',
+                ])->errorBag('createUe');
+            }
 
-        if (in_array($data['niveau'], ['L2', 'L3'], true) && $filiere->code === 'TC_L1') {
-            throw ValidationException::withMessages([
-                'filiere_id' => 'En L2 et L3, sélectionnez TC, I, IMT ou EEA (TC_L1 est réservé à la Licence 1).',
-            ])->errorBag('createUe');
+            $extraIds = array_map('intval', $data['filieres_l3_ids'] ?? []);
+            $allIds = array_values(array_unique(array_merge([$filiere->id], $extraIds)));
+            $selectedFilieres = Filiere::whereIn('id', $allIds)->get();
+
+            foreach ($selectedFilieres as $selFiliere) {
+                if (! in_array($selFiliere->code, Ue::SPECIALITE_CODES, true)) {
+                    throw ValidationException::withMessages([
+                        'filieres_l3_ids' => 'En Licence 3 (L3), seules les filières de spécialité (I, IMT, EEA) sont autorisées (aucun tronc commun).',
+                    ])->errorBag('createUe');
+                }
+            }
+
+            $selectedCodes = $selectedFilieres->pluck('code')->all();
+            $filieresCibles = array_values(array_filter(
+                Ue::SPECIALITE_CODES,
+                fn (string $code): bool => in_array($code, $selectedCodes, true),
+            ));
+            $primaryCode = $filieresCibles[0];
+            $filiere = $selectedFilieres->firstWhere('code', $primaryCode) ?? $filiere;
         }
 
         $ue = Ue::create([
             'filiere_id' => $filiere->id,
+            'filieres_cibles' => $filieresCibles,
             'code' => $data['code'],
             'intitule' => trim($data['intitule']),
             'niveau' => $data['niveau'],
@@ -252,7 +285,7 @@ class ReferentielController extends Controller
             $request->user(),
             Ue::class,
             $ue->id,
-            ['code' => $ue->code, 'niveau' => $ue->niveau, 'semestre' => $ue->semestre, 'filiere' => $filiere->code],
+            ['code' => $ue->code, 'niveau' => $ue->niveau, 'semestre' => $ue->semestre, 'filieres' => $filieresCibles],
             $request,
         );
 
@@ -332,8 +365,8 @@ class ReferentielController extends Controller
             'creneau_edt' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $classe = Classe::findOrFail((int) $data['classe_id']);
-        $ecue = Ecue::with('ue')->findOrFail((int) $data['ecue_id']);
+        $classe = Classe::with('filiere')->findOrFail((int) $data['classe_id']);
+        $ecue = Ecue::with('ue.filiere')->findOrFail((int) $data['ecue_id']);
 
         if ($classe->annee_academique_id !== (int) $data['annee_academique_id']) {
             throw ValidationException::withMessages([
@@ -357,6 +390,17 @@ class ReferentielController extends Controller
         if ($ecue->ue->semestre !== $data['semestre']) {
             throw ValidationException::withMessages([
                 'semestre' => "L’ECUE {$ecue->code} relève du semestre {$ecue->ue->semestre} (et non {$data['semestre']}).",
+            ])->errorBag('createAffectation');
+        }
+
+        if (! $ecue->ue->acceptsClasse($classe)) {
+            $cibles = implode('/', $ecue->ue->filiereCodes());
+            $msg = $classe->niveau === 'L2'
+                ? "En Licence 2 (L2), la classe {$classe->code} ({$classe->filiere?->code}) ne peut recevoir que des cours de Tronc commun L2 (TC) ou de sa filière ({$classe->filiere?->code}). L’ECUE {$ecue->code} relève de : {$cibles}."
+                : "En Licence 3 (L3), il n’y a plus de tronc commun : la classe {$classe->code} ({$classe->filiere?->code}) ne peut recevoir que des cours de sa filière. L’ECUE {$ecue->code} relève de : {$cibles}.";
+
+            throw ValidationException::withMessages([
+                'ecue_id' => $msg,
             ])->errorBag('createAffectation');
         }
 

@@ -1,7 +1,7 @@
-# Dossier de Conception UML 2.5 — Architecture Laravel
+# Dossier de Conception UML 2.5 — Architecture Laravel 13
 ## Système Web d'Évaluation des Enseignements — UTT-LOKO / Département ITER
 
-> **Alignement documentaire :** Ce dossier de modélisation orientée objet traduit intégralement les exigences métier, normatives et légales établies dans [SPECIFICATIONS_MAITRE_UTT_LOKO_ITER_CAMES_LARAVEL.md](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/SPECIFICATIONS_MAITRE_UTT_LOKO_ITER_CAMES_LARAVEL.md), le **cadrage vocal de M. CAMARA** (*évaluation exclusive de l'enseignement via double regard : retours anonymes étudiants + contrôle administratif des fiches de séquence*), ainsi que les données réelles 2026–2027 consolidées dans [REFERENTIEL_UE_ECUE_ENSEIGNANTS_SALLES_ITER.md](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/REFERENTIEL_UE_ECUE_ENSEIGNANTS_SALLES_ITER.md) et [donnees_seeders_laravel/](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/donnees_seeders_laravel/). Il applique une approche **100 % jetons jetables de campagne (zéro matricule, zéro table `etudiants`)**.
+> **Alignement documentaire :** Ce dossier de modélisation orientée objet reflète l'état réel de l'application **Laravel 13 (PHP 8.3 / 8.4)** du Département ITER (UTT-LOKO), conforme à [SPECIFICATIONS_MAITRE_UTT_LOKO_ITER_CAMES_LARAVEL.md](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/SPECIFICATIONS_MAITRE_UTT_LOKO_ITER_CAMES_LARAVEL.md), au **cadrage de M. CAMARA** (*évaluation exclusive de l'enseignement via double regard : retours anonymes étudiants + fiches de séquence séance par séance*), ainsi qu'aux données réelles 2026–2027 de [REFERENTIEL_UE_ECUE_ENSEIGNANTS_SALLES_ITER.md](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/REFERENTIEL_UE_ECUE_ENSEIGNANTS_SALLES_ITER.md) et [donnees_seeders_laravel/](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/donnees_seeders_laravel/). Il applique une collecte **100 % jetons jetables de campagne (zéro matricule, zéro table `etudiants`)** et un pilotage resserré à **2 comptes back-office**.
 
 ---
 
@@ -10,177 +10,177 @@
 1. [Introduction, périmètre & conventions UML 2.5](#1-introduction-périmètre--conventions-uml-25)
 2. [Vue fonctionnelle — Diagramme de cas d'utilisation global (`01_use_case_global`)](#2-vue-fonctionnelle--diagramme-de-cas-dutilisation-global-01_use_case_global)
 3. [Vue statique métier — Diagramme de classes Eloquent (`02_classes_metier_eloquent`)](#3-vue-statique-métier--diagramme-de-classes-eloquent-02_classes_metier_eloquent)
-4. [Vue statique applicative — Architecture MVC + Services Laravel (`03_architecture_mvc_laravel`)](#4-vue-statique-applicative--architecture-mvc--services-laravel-03_architecture_mvc_laravel)
+4. [Vue statique applicative — Architecture MVC + Services Laravel 13 (`03_architecture_mvc_laravel`)](#4-vue-statique-applicative--architecture-mvc--services-laravel-13-03_architecture_mvc_laravel)
 5. [Vue dynamique — Diagrammes de séquence critiques (`04` à `06`)](#5-vue-dynamique--diagrammes-de-séquence-critiques-04-à-06)
 6. [Vue comportementale — États-transitions & Activité (`07_etats_et_activite`)](#6-vue-comportementale--états-transitions--activité-07_etats_et_activite)
-7. [Passage UML vers le modèle relationnel — MLD SQL des 23 tables Laravel](#7-passage-uml-vers-le-modèle-relationnel--mld-sql-des-23-tables-laravel)
+7. [Passage UML vers le modèle relationnel — MLD SQL des 24 tables métier (`25` avec `migrations`)](#7-passage-uml-vers-le-modèle-relationnel--mld-sql-des-24-tables-métier-25-avec-migrations)
 
 ---
 
 ## 1. Introduction, périmètre & conventions UML 2.5
 
-### 1.1. Pourquoi UML 2.5 pour le projet Laravel UTT-LOKO / ITER
+### 1.1. Architecture UML 2.5 alignée sur Laravel 13 (PHP 8.3 / 8.4)
 
-Le système à développer est une **plateforme de pilotage destinée au Département ITER** (Direction, Évaluateur désigné / Responsables de filière, Scolarité et CIAQ), alimentée par une collecte anonyme **100 % par jetons jetables**. Il repose sur une architecture **orientée objet MVC + Services** sous **Laravel 11/12 (PHP 8.5)** avec **Eloquent ORM** :
+Le système repose sur une architecture **orientée objet MVC + Services** sous **Laravel 13** (compatible **PHP 8.3 et PHP 8.4** en CI GitHub Actions), **MariaDB 10.11** (tests automatisés sous **SQLite `:memory:`**) et **Eloquent ORM** :
 
-| Artefact UML 2.5 | Correspondance directe dans Laravel 11/12 |
+| Artefact UML 2.5 | Correspondance directe dans Laravel 13 |
 | :--- | :--- |
-| **Cas d'utilisation & acteurs** | Routes back-office RBAC (`Policies`), interface minimale `/evaluer` par jeton/QR |
-| **Diagramme de classes métier** | **21 modèles Eloquent** (`app/Models/*.php`) + **2 tables pivots** (`campagne_affectations`, `campagne_classes`) |
-| **Diagramme d'architecture applicative** | Couches `Middlewares`, `Controllers`, `FormRequests`, `Services`, `DomPDF`, `OpenSpout` |
-| **Diagrammes de séquence** | Transactions `DB::transaction()`, brûlage des jetons, garde-fous CAMES Note `139.2025`, imports CSV/XLSX |
-| **Diagrammes d'états-transitions & d'activité** | Transitions d'attribut `statut` (`Campagne`, `SyntheseCames`), logique conditionnelle `has_tp` |
+| **Cas d'utilisation & acteurs** | 2 rôles back-office RBAC (`direction_iter`, `evaluateur_responsable`) + urne anonyme `/evaluer` par coupon/QR |
+| **Diagramme de classes métier** | **22 modèles Eloquent** (`app/Models/*.php`) + **2 tables pivots** (`campagne_affectations`, `campagne_classes`) |
+| **Diagramme d'architecture applicative** | Middlewares (`EnsureRoleMiddleware`, `StripStudentIpMiddleware`, `SecurityHeaders`), **13 contrôleurs**, **10 services** |
+| **Diagrammes de séquence** | Transactions `DB::transaction()` + `lockForUpdate()`, HMAC-SHA256 poivré, PK CSPRNG 53 bits, garde-fous CAMES, imports L1/L2/L3 |
+| **Diagrammes d'états-transitions & d'activité** | Cycle `Campagne` (date de fin auto, secours plafonné, quota `<= E`), cycle `SyntheseCames`, activité `/evaluer` |
 
 ### 1.2. Conventions strictes appliquées dans tout le dossier
 
-- **Notation UML 2.5 pure** : aucune notation Merise n'est mélangée dans les diagrammes. Les multiplicités s'expriment uniquement sous la forme `1`, `0..1`, `1..*`, `0..*`.
-- **Dépendances fonctionnelles normatives** :
-  - `Base ..> Inclus : <<include>>` (l'exécution de `Base` inclut systématiquement `Inclus`) ;
-  - `Extension ..> Base : <<extend>>` (l'extension pointe vers le cas de base qu'elle enrichit conditionnellement).
+- **Notation UML 2.5 pure** : multiplicités sous la forme `1`, `0..1`, `1..*`, `0..*` uniquement.
+- **Dépendances fonctionnelles normatives** : `Base ..> Inclus : <<include>>` et `Extension ..> Base : <<extend>>`.
 - **Boîtes de classes à 3 compartiments** : nom (+ stéréotype éventuel), attributs typés, opérations principales.
 - **Fragments combinés en séquence** : `alt` / `else`, `critical` (atomicité transactionnelle), `loop`.
-- **Sources autonomes** : chaque diagramme est livré en **SVG vectoriel haute définition** (`conception_uml/svg/*.svg`) et en **source PlantUML versionnable** (`conception_uml/puml/*.puml`).
+- **Sources autonomes** : chaque diagramme est livré en **SVG vectoriel haute définition** (`documentation_projet/conception_uml/svg/*.svg`) et en **source PlantUML versionnable** (`documentation_projet/conception_uml/puml/*.puml`).
 
-### 1.3. Principe directeur M. CAMARA (double regard sur l'enseignement), anonymat par conception & CSV 2026–2027
+### 1.3. Règles métier structurantes intégrées au modèle
 
-L'architecture retenue intègre la consigne explicite de **M. CAMARA** : **« On n'évalue pas la personne de l'enseignant, on évalue l'enseignement dispensé et reçu »**, en croisant deux sources complémentaires : **(a) le vécu en salle** recueilli anonymement auprès des étudiants par jetons jetables (ponctualité/assiduité constatée, clarté, adéquation contenu/objectifs) et **(b) le contrôle administratif des fiches de séquence (`FicheSequence`)** par la Direction ITER / RF (dépôt, complétude des champs, heures prévues vs réalisées, couverture des notions du programme).
+1. **Règle académique L1 / L2 / L3 (validée sur les EDT 2026–2027)** :
+   - **Licence 1 (`L1` — `S1`, `S2`)** : 100 % Tronc commun L1 (`TC_L1`) pour les 3 groupes (`L1-G1..G3`) et toutes les UE.
+   - **Licence 2 (`L2` — `S3`, `S4`)** : classes de spécialité (`L2-INFO`, `L2-IMT`, `L2-EEA`) suivant **à la fois** des cours de **Tronc commun Licence 2 (`TC`)** et des cours de **leur filière (`I`, `IMT`, `EEA`)**.
+   - **Licence 3 (`L3` — `S5`, `S6`)** : **aucun cours de Tronc commun (`TC` et `TC_L1` strictement interdits)**. Les UE partagées entre plusieurs classes L3 (`STIT51`, `STIT52`, `STLA57`, `STCU58`) portent la liste de leurs spécialités dans `ues.filieres_cibles` (`JSON`) avec `filiere_id` pointant vers la première spécialité.
+2. **Gouvernance RBAC resserrée à 2 comptes back-office (zéro compte enseignant `Q19`)** :
+   - **`direction.iter` (`direction_iter`)** — M. GNENESSIO ROBERT, Directeur ITER : pilotage complet + prérogatives exclusives (désignations Note `139.2025`, scellement PDF CAMES `SHA-256` & remise en entretien, consultation & export CSV `CWE-1236` de `audit_logs`).
+   - **`rf.iter` (`evaluateur_responsable`)** — Responsable de Filière ITER : périmètre transversal `L1..L3` (`TC_L1`, `TC` L2, `I`, `IMT`, `EEA`).
+3. **Vraie Fiche de Séquence UTT-LOKO séance par séance (`SeanceSequence`)** :
+   - En complément de la synthèse `FicheSequence` (`1`–`0..1` par `Affectation`), la table **`seances_sequences`** (`1`–`0..*` par `Affectation`) trace chaque séance (date, plage horaire, durée `15..720 min`, intervenant, signature, contenu, événement perturbateur éventuel et scan privé), recalcule automatiquement `vh_realise_total` et génère le PDF officiel (`FicheSequencePdfService`).
+4. **Anonymat renforcé ARTCI (Loi n° 2013-450) & anti-bourrage d'urne** :
+   - **Zéro table `etudiants`**, zéro matricule, zéro IP ni `audit_logs` sur `/evaluer/*`.
+   - Coupons **HMAC-SHA256 poivrés via HKDF** (`UTT_TOKEN_HMAC_PEPPER`, brouillés aléatoirement à la clôture).
+   - **Marge contrôlée de coupons de remplacement** (`min(15, max(3, ceil(0.20 × E)))`) avec **double garde atomique limitant l'urne à `E = effectif_attendu` répondants/bulletins maximum** (`T_part <= 100 %`).
+   - **Clés primaires 53 bits CSPRNG sans `AUTO_INCREMENT`** sur `emargements_jeton`, `soumissions_anonymes` et `reponses_details` + mélange **Fisher-Yates** des lignes de réponses.
 
-Elle s'aligne à 100 % sur les 4 fichiers réels de [donnees_seeders_laravel/](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/donnees_seeders_laravel/) :
-
-1. **Suppression définitive du matricule et de la table `etudiants`** — Aucun nom, prénom, matricule ni mot de passe étudiant n'est stocké dans le SGBD. L'accès au questionnaire sur la page unique minimale **`/evaluer`** repose exclusivement sur un **jeton jetable** (*pass de campagne*) remis sous forme de coupon imprimé (code de 8 caractères non ambigu + QR code local).
-2. **1 jeton jetable = 1 « pass de campagne » par étudiant** — Chaque coupon permet d'évaluer **une seule fois** chacun des cours (ECUE) ouverts pour sa classe dans la campagne (Volet A) ainsi que le Volet B semestriel (*Organisation & Infrastructures*, si activé). Dès que tous les volets ouverts sont soumis sur ce jeton, `jetons_evaluation.is_epuise` passe à `true` (`epuise_date = DATE`) et le jeton est définitivement brûlé ; tous les jetons restants expirent automatiquement à `Campagne::cloturer()`.
-3. **Saisie manuelle de l'effectif à chaque campagne (`campagne_classes`)** — La table pivot `campagne_classes` (`campagne_id`, `classe_id`, `effectif_attendu`) est renseignée lors de la création de chaque campagne. Cet `effectif_attendu` fixe à la fois le dénominateur officiel $E$ du taux de participation ($T_{\text{part}} = \frac{N}{E} \times 100$, alerte `< 35 %`) et le nombre de coupons générés pour la classe. La table `classes` ne stocke plus `effectif_inscrit`.
-4. **Adaptations exactes issues des 4 CSV réels 2026–2027** :
-   - **Création de la classe et table `Salle` (`salles`)** : **19 salles réelles** du campus Marcory Zone 4C (`SALLE 9`, `SALLE B1..B20` hors B9/B11) issues de `4_classes_et_salles_iter.csv` (28 lignes : 9 classes + 19 salles), reliées en `0..1` à `Affectation` et `PlanActionPdca`.
-   - **Clé `Affectation.enseignant_id` nullable (`0..1`)** : supporte la ligne **91** de `3_affectations_iter_2026_2027.csv` (`STIM511`, `L3-IMT`, enseignant non précisé sur l'emploi du temps officiel) tout en bloquant `SyntheseCames` tant qu'un enseignant permanent n'est pas affecté.
-   - **Attribut `Enseignant.prenoms` nullable + `nom_affiche_edt`** : **18/22 enseignants** de `1_enseignants_iter.csv` figurent sans prénom distinct sur les emplois du temps.
-   - **Attribut `Ecue.source_donnee` nullable** : trace l'origine (`EDT 2026-2027` vs `FOAD utt.groupeloko.online`) des **63 ECUE** / **38 UE** de `2_maquettes_ues_ecues_iter.csv` (29 ECUE avec `has_tp = 1`).
-
-> **Bilan exact du modèle cible :** **21 classes métier Eloquent** (9 Académique + 3 Campagnes/Jetons + 3 Urne Anonyme + 6 Gouvernance/Fiches de séquence/CAMES/PDCA/Audit) + **2 tables pivots** (`campagne_affectations`, `campagne_classes`) = **23 tables SQL de migrations Laravel** (zéro table `etudiants`, zéro login enseignant).
+> **Bilan exact du modèle SQL :** **22 modèles Eloquent** (`9` Académique + `3` Campagnes/Jetons + `3` Urne Anonyme + `7` Gouvernance/Fiches & Séances/CAMES/PDCA/Audit) + **2 tables pivots** (`campagne_affectations`, `campagne_classes`) = **24 tables métier SQL** (**`25` tables physiques** en comptant `migrations`).
 
 ---
 
 ## 2. Vue fonctionnelle — Diagramme de cas d'utilisation global (`01_use_case_global`)
 
-- **SVG vectoriel :** [01_use_case_global.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/svg/01_use_case_global.svg)
-- **Source PlantUML :** [01_use_case_global.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/puml/01_use_case_global.puml)
+- **SVG vectoriel :** [01_use_case_global.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/svg/01_use_case_global.svg)
+- **Source PlantUML :** [01_use_case_global.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/puml/01_use_case_global.puml)
 
-![Diagramme de cas d'utilisation global UML 2.5 — UTT-LOKO ITER (100% Jetons Jetables)](conception_uml/svg/01_use_case_global.svg)
+![Diagramme de cas d'utilisation global UML 2.5 — UTT-LOKO ITER (Laravel 13)](conception_uml/svg/01_use_case_global.svg)
 
 ```mermaid
 flowchart LR
-    Dir["Acteur: Directeur ITER\n(direction_iter)"]
-    Eval["Acteur: Évaluateur Désigné\n/ Resp. Filière (I, IMT, EEA)"]
-    CIAQ["Acteur: CIAQ (RIAQ)"]
-    Admin["Acteur: Admin Scolarité\n(admin_scolarite)"]
-    Etudiant["Acteur: Étudiant Répondant\n(Jeton jetable / QR)"]
+    Dir["Directeur ITER\n(direction.iter)"]
+    RF["Resp. de Filière ITER\n(rf.iter · L1 à L3)"]
+    Etudiant["Étudiant Répondant\n(Coupon 8 car. / QR)"]
 
-    subgraph SYS["Système Web d'Évaluation des Enseignements — UTT-LOKO (ITER)"]
-        UC1(["UC1: Campagnes & effectifs attendus"])
-        UC2(["UC2: Contrôler fiches de séquence"])
-        UC3(["UC3: Lettre désignation 139.2025"])
-        UC4(["UC4: Résultats croisés (cours & fiche séq.)"])
-        UC4a(["UC4a: k-anonymat N>=5 & N<=50"])
-        UC5(["UC5: PDF Fiche Synthèse CAMES"])
-        UC5a(["UC5a: 5 garde-fous & SHA-256"])
-        UC6(["UC6: Participation seuil 35%"])
-        UC7(["UC7: 3 encadrés & éthique"])
-        UC8(["UC8: Plans d'action PDCA"])
-        UC9(["UC9: Rapport Filière CIAQ"])
-        UC10(["UC10: Référentiel ITER"])
-        UC11(["UC11: 4 CSV/Excel Q8"])
-        UC12(["UC12: Coupons PDF/QR jetons"])
-        UC13(["UC13: Journal audit_logs"])
-        UC14(["UC14: Saisir jeton & évaluer enseignement"])
-        UC14a(["UC14a: Émarger & brûler jeton"])
-        UC14b(["UC14b: Compléter bloc TP"])
-        UC15(["UC15: Évaluer Org. & Infra. (Volet B)"])
+    subgraph SYS["Système Web d'Évaluation des Enseignements — UTT-LOKO / ITER (Laravel 13)"]
+        subgraph P1["Prérogatives exclusives Directeur ITER"]
+            UC3(["UC3: Lettres désignation 139.2025"])
+            UC5(["UC5: Sceller PDF CAMES (Q18)"])
+            UC5a(["UC5a: 5 garde-fous & SHA-256"])
+            UC13(["UC13: Audit Art. 41 & CSV safe"])
+        end
+        subgraph P2["Pilotage opérationnel partagé"]
+            UC1(["UC1: Campagnes, date fin & effectifs"])
+            UC2(["UC2: Fiches & séances PDF/scans"])
+            UC4(["UC4: Résultats croisés"])
+            UC4a(["UC4a: k>=5 & plafond N<=50"])
+            UC6(["UC6: Participation < 35 %"])
+            UC7(["UC7: Brouillons CAMES & vérif. SHA-256"])
+            UC8(["UC8: Plans d'action PDCA"])
+            UC9(["UC9: Rapport PDF & Excel"])
+            UC10(["UC10: Référentiel L1/L2/L3"])
+            UC11(["UC11: Imports 4 CSV/XLSX Q8"])
+            UC12(["UC12: Coupons PDF/QR INIT+SEC"])
+        end
+        subgraph P3["Urne anonyme /evaluer (ARTCI)"]
+            UC14(["UC14: Évaluer enseignement (Volet A)"])
+            UC14a(["UC14a: Quota<=E, CSPRNG & brûlage"])
+            UC14b(["UC14b: Bloc TP [has_tp=true]"])
+            UC15(["UC15: Évaluer Org. & Infra. (Volet B)"])
+        end
     end
 
-    Dir --- UC1 & UC2 & UC3 & UC4 & UC5 & UC8
-    UC4 -.->|"<<include>>"| UC4a
+    Dir --- UC3 & UC5 & UC13 & UC1 & UC2 & UC4 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12
+    RF --- UC1 & UC2 & UC4 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12
     UC5 -.->|"<<include>>"| UC5a
-    Eval --- UC2 & UC4 & UC6 & UC7
-    CIAQ --- UC4 & UC8 & UC9
-    Admin --- UC10 & UC11 & UC12 & UC13
-    Admin -.-> UC2
+    UC4 -.->|"<<include>>"| UC4a
     Etudiant --- UC14 & UC15
     UC14 -.->|"<<include>>"| UC14a
     UC15 -.->|"<<include>>"| UC14a
     UC14b -.->|"<<extend>>"| UC14
 ```
 
-### 2.1. Recensement des acteurs du système
+### 2.1. Recensement des 3 acteurs du système
 
-| Acteur | Rôle technique Laravel | Périmètre et restrictions |
+| Acteur | Compte / Rôle technique | Périmètre et restrictions |
 | :--- | :--- | :--- |
-| **Directeur ITER** | `direction_iter` | **M. GNENESSIO ROBERT**. Pilotage des campagnes à la demande (`Q4`) et saisie des effectifs attendus, lettres de désignation (Note `139.2025`), lecture intégrale des résultats (`Q16`), génération et remise en entretien des Fiches Synthèse CAMES (`Q18`). |
-| **Évaluateur Désigné / Resp. de Filière** | `evaluateur_responsable` | Périmètre restreint à sa filière (`I`, `IMT` ou `EEA`) et aux campagnes où une lettre de désignation valide existe. Saisie des 3 encadrés qualitatifs et suivi du taux de participation. |
-| **Cellule Qualité CIAQ (RIAQ)** | `ciaq` | Consultation des indicateurs agrégés et Volet B (organisation et infrastructures), suivi des plans d'action PDCA (`C.1.4.6.5`), exports consolidés PDF/Excel anonymisés. |
-| **Admin Scolarité** | `admin_scolarite` | Maintenance du référentiel pédagogique 2026–2027, imports des 4 CSV/XLSX (`Q8`, sans fichier étudiants), génération et impression des **coupons PDF/QR de jetons jetables**, consultation technique de `audit_logs`. |
-| **Étudiant Répondant** *(sans compte)* | Aucun compte — coupon jeton / QR sur `/evaluer` | Saisie ponctuelle du code jeton de sa classe (`L1-G1..G3`, `L2-INFO/IMT/EEA`, `L3-INFO/IMT/EEA`) pour remplir le Volet A et le Volet B. Aucun profil personnel, aucun accès aux résultats ni aux bilans. |
+| **Directeur ITER** | `direction.iter` (`direction_iter`) | **M. GNENESSIO ROBERT**. Accès opérationnel intégral **plus** prérogatives exclusives : enregistrement des lettres de désignation (Note `139.2025`), scellement PDF des Fiches Synthèse CAMES (`SHA-256`) & remise en entretien humain (`Q18`), consultation et export CSV protégé `CWE-1236` de `audit_logs`. |
+| **Responsable de Filière ITER** | `rf.iter` (`evaluateur_responsable`) | Périmètre transversal couvrant **`TC_L1`, `TC` (L2), `I`, `IMT`, `EEA` (`L1` à `L3`)**. Gestion du référentiel et des imports CSV/XLSX, campagnes & coupons PDF/QR, fiches de séquence séance par séance, résultats croisés, exports PDF/Excel, plans PDCA, brouillons CAMES (sous garde anti-auto-évaluation) et vérificateur `SHA-256`. |
+| **Étudiant Répondant** *(sans compte)* | Aucun compte — coupon jetable / QR sur `/evaluer` | Saisie d'un code à 8 caractères ou scan QR (`#code=` purgé de l'URL) pour remplir le Volet A et le Volet B. Aucun profil, aucun matricule, aucune trace IP ni accès aux résultats. |
 
-> **Exclusion métier stricte (`Q18`, `Q19 : JAMAIS`, `Q20 : NON`) :** L'**Enseignant** n'est **pas** un acteur connecté du système. Aucune route `/teacher/login`, aucun compte `users` enseignant et aucune consultation en ligne croisée entre pairs n'existent. La restitution s'effectue exclusivement lors d'un **entretien humain** avec remise du PDF officiel.
+> **Exclusion métier stricte (`Q18`, `Q19 : JAMAIS`, `Q20 : NON`) :** L'**Enseignant** n'est **pas** un acteur connecté du système. Aucune route `/teacher/*` ou `/enseignant/*` ni aucun compte enseignant n'existe.
 
-### 2.2. Fiches descriptives détaillées des cas d'utilisation (UC1 à UC15)
+### 2.2. Fiches descriptives détaillées des cas d'utilisation (`UC1` à `UC15`)
 
-| Code | Cas d'utilisation | Acteur(s) principal(aux) | Préconditions | Flux principal résumé | Postconditions & règles clés |
+| Code | Cas d'utilisation | Acteur(s) | Préconditions | Flux principal résumé | Postconditions & règles clés |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **UC1** | Gérer campagnes & effectifs attendus (Q4 / Q27) | Directeur ITER | Rôle `direction_iter`. | Création en `brouillon`, choix des affectations (`campagne_affectations`), **saisie manuelle de `effectif_attendu` par classe (`campagne_classes`)**, choix `cible_enseignants` (`permanents_uniquement` par défaut Q27 ou `tous`), ouverture et clôture avant publication des notes. | Cycle strict `brouillon` → `ouverte` → `cloturee`. La clôture invalide immédiatement tous les jetons restants. |
-| **UC2** | Contrôler les fiches de séquence déposées | Directeur ITER, Évaluateur / RF *(Admin Scolarité en saisie dépôt)* | Affectation existante ; fiche papier/PDF déposée en fin de cours. | Pointage du **statut de dépôt** (`non_deposee`, `deposee_retard`, `deposee_a_temps`), vérification de la **complétude des champs**, saisie du **volume horaire prévu vs réalisé** et du **taux de couverture des notions**, ajout facultatif du scan PDF et des observations de la Direction. | Enregistré dans `fiches_sequences` (`0..1` par `Affectation`), zéro login enseignant (`Q19`). Alimente la vue croisée de `UC4`. |
-| **UC3** | Enregistrer la lettre de désignation | Directeur ITER | Évaluateur (`User`) existant. | Saisie de `reference_lettre`, `date_signature_lettre`, `autorite_signataire` et dépôt du scan signé (Note CAMES `139.2025`). | Stockage sécurisé du justificatif et vérification d'antériorité avant tout PDF CAMES. |
-| **UC4** | Consulter résultats croisés (retours cours & fiche séquence) | Directeur ITER, Évaluateur, CIAQ | Campagne existante ; périmètre filière respecté. | Affichage croisé : **(1)** retours anonymes étudiants (sans modération `Q16`, répartition `1..4` + `Sans objet`, moyennes, écart-type, alerte `< 35 %`) et **(2)** état de conformité de la **fiche de séquence (`fiches_sequences`)** + contexte métier. | `<<include>>` UC4a. Verbatims bruts visibles uniquement par Direction ITER (et Évaluateur autorisé). |
-| **UC4a** | Appliquer *k*-anonymat (`N ≥ 5`) & plafond `N ≤ 50` | Système (inclus par UC4) | Requête de lecture statistique. | Masquage complet des scores et verbatims si `N < 5` ; échantillonnage aléatoire reproductible à graine si `N > 50` pour le volet CAMES. | Protection contre la ré-identification de petits groupes. |
-| **UC5** | Générer PDF Fiche Synthèse CAMES | Directeur ITER | Campagne `cloturee` ou complète ; `SyntheseCames` préparée. | Vérification des 5 garde-fous, calcul sur **25 lignes exactes** (exclusion de `CAMES-04`), rendu `DomPDF` UTF-8 avec logo UTT-LOKO, calcul SHA-256 et archivage. | `<<include>>` UC5a. Document destiné à la remise en entretien humain (`Q18`). |
-| **UC5a** | Vérifier 5 garde-fous CAMES & sceller SHA-256 | Système (inclus par UC5) | Appel interne par `CamesComplianceValidator`. | Contrôle : (1) titulaire permanent renseigné, (2) `N ≥ 5`, (3) `date_signature_lettre < date_fiche_synthese`, (4) 3 personnes distinctes (éval. enseignements ≠ pédag. ≠ titulaire du cours), (5) 3 encadrés + Code d'Éthique. Calcul SHA-256. | Blocage HTTP `422` si un seul contrôle échoue ; horodatage et empreinte enregistrés sinon. |
-| **UC6** | Suivre la participation en temps réel | Évaluateur, Directeur ITER | Campagne `ouverte`. | Décompte des bulletins soumis ou jetons émargés par classe divisé par `campagne_classes.effectif_attendu`. Indicateur d'alerte si `T_part < 35 %`. | Aucun accès aux réponses de l'urne tant que la règle `N ≥ 5` n'est pas satisfaite. |
-| **UC7** | Rédiger les 3 encadrés & engagement éthique | Évaluateur Désigné | `DesignationEvaluateur` valide et `N ≥ 5`. | Saisie qualitative (points forts, aspects à améliorer, remarques), nom de l'évaluateur pédagogique (distinct), validation de l'engagement éthique CAMES. | Enregistrement dans `syntheses_cames` en état `brouillon`. |
-| **UC8** | Piloter les plans d'action PDCA | Directeur ITER, CIAQ | Campagne évaluée ou clôturée. | Création d'actions correctives reliées à une filière, affectation ou salle (`SALLE B13`, etc.), suivi `planifie` → `en_cours` → `realise`. | Preuve d'amélioration continue exigée par le référentiel MESRS/DGQE `C.1.4.6.5`. |
-| **UC9** | Exporter Rapport Filière CIAQ & Excel | CIAQ (RIAQ) | Droits `ciaq` ou `direction_iter`. | Agrégation consolidée par filière (`I`, `IMT`, `EEA`), inclusion du Volet B et des synthèses de fiches de séquence, génération PDF et export `.xlsx` strictement anonymisé (`N ≥ 5`). | Journalisation `audit_logs` de l'export (sans contenu individuel). |
-| **UC10** | Gérer le référentiel ITER | Admin Scolarité | Rôle `admin_scolarite`. | CRUD des départements, années académiques, filières (`TC_L1`, `I`, `IMT`, `EEA`), classes (`9`), salles (`19`), UE (`38`), ECUE (`63`), enseignants (`22`) et affectations (`N:M`). | Toute mutation est tracée dans `audit_logs` (Art. 41). **Zéro table `etudiants`.** |
-| **UC11** | Importer les 4 CSV / Excel Scolarité (Q8) | Admin Scolarité | Gabarit `.csv`/`.xlsx` UTF-8 conforme. | Analyse par `OpenSpout` des 4 fichiers (`enseignants`, `maquettes`, `affectations`, `classes & salles`), `updateOrCreate` en transaction avec tolérance `null-safe` (`prenoms`, `enseignant_id`, `salle_id`). | Rapport ligne par ligne (créées, mises à jour, rejetées) + trace `audit_logs`. |
-| **UC12** | Générer & imprimer coupons PDF/QR jetons | Admin Scolarité | Campagne `ouverte`, `effectif_attendu > 0` pour la classe. | Génération d'un lot de codes aléatoires de 8 caractères non ambigus (à hauteur de `effectif_attendu`), stockage exclusif du hash SHA-256 (`token_hash`), export planche PDF imprimable avec QR codes locaux (ou CSV). | Coupons distribués physiquement aux étudiants ; zéro rattachement à un nom ou matricule. |
-| **UC13** | Consulter le journal `audit_logs` | Admin Scolarité | Rôle `admin_scolarite`. | Recherche et filtrage paginé des actions back-office (imports, ouvertures campagnes, dépôts fiches de séquence, lots de coupons, exports PDF). | Zéro trace des routes `/evaluer/*` ni des réponses dans le journal. |
-| **UC14** | Saisir jeton & évaluer la qualité d'un enseignement reçu (Volet A) | Étudiant Répondant | Campagne `ouverte`, jeton valide et non épuisé, ECUE non encore émargé sur ce jeton. | Accès sur `/evaluer` par code ou scan QR ; affichage des enseignements ouverts de sa classe (`À évaluer` / `Évalué`) ; remplissage des 26 items CAMES (`1..4` ou `Sans objet = NULL`), 2 items ITER et 3 champs ouverts facultatifs ; brouillon `localStorage` ; soumission atomique. | `<<include>>` UC14a ; `<<extend>>` UC14b si `ecue.has_tp == true`. Purge `localStorage` après `COMMIT`. |
-| **UC14a** | Émarger jeton & brûler si épuisé | Système (inclus par UC14, UC15) | Transaction `DB::transaction()` ouverte. | Insertion dans `emargements_jeton` (`emarge_date` tronquée à `DATE`) ; si tous les volets ouverts de la classe sont désormais soumis sur ce jeton, passage à `is_epuise = true` (`epuise_date = DATE`) ; insertion indépendante d'un `UUID v4` dans `soumissions_anonymes` et des `reponses_details`. | **Zéro clé étrangère** vers l'urne, zéro IP, zéro heure fine (Loi `2013-450`). |
-| **UC14b** | Compléter le bloc TP | Étudiant Répondant | `ecue.has_tp == true` (29/63 ECUE). | Affichage conditionnel des 3 critères `ITER-TP-01..03` (équipements, adéquation CM/TP, encadrement). | Réponses rattachées à la même `SoumissionAnonyme`. |
-| **UC15** | Évaluer Org. & Infra. (Volet B) | Étudiant Répondant | Campagne `ouverte` avec `inclure_volet_semestriel = true`, Volet B non encore émargé sur ce jeton. | Évaluation 1 fois par jeton des 14 critères fermés et 2 champs ouverts (services, emploi du temps, salles B1..B20 / Salle 9, Wi-Fi, équipements). | `<<include>>` UC14a avec `type_volet = semestriel` et `affectation_id = NULL`. |
+| **UC1** | Gérer campagnes, date fin & effectifs attendus (`Q4` / `Q27`) | Directeur ITER, Resp. Filière | Rôle back-office authentifié. | Création en `brouillon`, choix des affectations (badges `TC L2`), saisie obligatoire de `effectif_attendu >= 1` par classe (`campagne_classes`), `date_cloture` optionnelle, ouverture et clôture manuelle ou automatique (`23:59:59`). | Cycle strict `brouillon` → `ouverte` → `cloturee`. La clôture expire les coupons et brouille les `token_hash` HMAC. |
+| **UC2** | Contrôler les fiches de séquence séance par séance | Directeur ITER, Resp. Filière | Affectation existante. | Saisie chronologique des séances (`SeanceSequence`), dépôt/téléchargement privé des scans PDF/image (`AttachmentController`), recalcul automatique de `vh_realise_total` sur `FicheSequence` et export PDF officiel (`FicheSequencePdfService`). | `1`–`0..1` `FicheSequence` + `1`–`0..*` `SeanceSequence`. Zéro login enseignant (`Q19`). |
+| **UC3** | Enregistrer la lettre de désignation | Directeur ITER *(exclusif)* | Compte évaluateur existant. | Saisie de `reference_lettre`, `date_signature_lettre`, `autorite_signataire` et dépôt privé du scan signé (Note CAMES `139.2025`). | Preuve d'antériorité obligatoire (`date_signature_lettre < date_fiche_synthese`). |
+| **UC4** | Consulter résultats croisés (cours & fiches de séquence) | Directeur ITER, Resp. Filière | Campagne existante ; filtre `filiere_id` cohérent (`TC` = L2 uniquement). | Lecture croisée des scores Volet A/B, verbatims, agrégation par grande rubrique pédagogique et état des fiches de séquence. | `<<include>>` UC4a. Masquage à l'impression possible (`masquer_impression`) sans suppression. |
+| **UC4a** | Appliquer *k*-anonymat (`N >= 5`) & plafond `N <= 50` | Système (inclus par UC4) | Requête d'agrégation statistique. | Masquage complet si `N < seuil_k_anonymat`, exclusion des `NULL` (« Sans objet »), protection anti-différenciation Volet B (`TC` L2 inclus) et tirage reproductible à graine si `N > 50`. | Empêche la ré-identification des petits groupes de L3. |
+| **UC5** | Sceller PDF Fiche Synthèse CAMES & remise entretien | Directeur ITER *(exclusif)* | Brouillon complet ; campagne éligible. | Vérification des 5 garde-fous, calcul sur **25 lignes exactes** (hors `CAMES-04`), rendu DomPDF UTF-8, stockage privé, empreinte `SHA-256` et marquage `remise_entretien`. | `<<include>>` UC5a. Téléchargement privé sécurisé (`nosniff`). |
+| **UC5a** | Vérifier 5 garde-fous CAMES & empreinte `SHA-256` | Système (inclus par UC5) | Appel interne `CamesComplianceValidator`. | (1) Permanent renseigné, (2) `N >= 5`, (3) `date_signature_lettre < date_fiche_synthese`, (4) 3 personnes distinctes (anti-auto-évaluation), (5) 3 encadrés + Code d'Éthique. | Blocage HTTP `422` si un contrôle échoue. |
+| **UC6** | Suivre la participation en temps réel | Directeur ITER, Resp. Filière | Campagne `ouverte`. | Décompte des bulletins par classe divisé par `campagne_classes.effectif_attendu` (`T_part <= 100 %`). Alerte si `T_part < 35 %`. | Aucun score visible tant que `N < 5`. |
+| **UC7** | Rédiger brouillons CAMES & vérifier intégrité `SHA-256` | Directeur ITER, Resp. Filière | `DesignationEvaluateur` valide ; `N >= 5`. | Rédaction des 3 encadrés qualitatifs et engagement éthique (`brouillon`), puis vérification `hash_equals` d'un PDF scellé face au fichier stocké. | Blocage d'auto-évaluation via `User.enseignant_lie_id`. |
+| **UC8** | Piloter les plans d'action PDCA | Directeur ITER, Resp. Filière | Campagne évaluée ou clôturée. | Création, filtrage (retard automatique, axe, filière, statut), mise à jour et suppression auditée des actions reliées à une salle/affectation. | Preuve DGQE `C.1.4.6.5`. |
+| **UC9** | Exporter Rapport consolidé PDF & Excel | Directeur ITER, Resp. Filière | Droits back-office. | Agrégation Volet A/B filtrable (y compris **`TC` = L2 uniquement** via `forFiliereFilter`), génération PDF DomPDF (`CiaqReportPdfService`) et export `.xlsx` (`StatisticalExcelExportService`). | Export strictement anonymisé (`N >= 5`). |
+| **UC10** | Gérer le référentiel pédagogique ITER | Directeur ITER, Resp. Filière | Rôle back-office. | Création manuelle (modales) et filtrage des classes, salles, enseignants, UE (`filieres_cibles` multi-filières en L3), ECUE (`has_tp` auto) et affectations avec gardes L1/L2/L3. | `L1`: `TC_L1` · `L2`: `TC` ou spécialité · `L3`: spécialités uniquement. |
+| **UC11** | Importer les 4 CSV / Excel Scolarité (`Q8`) | Directeur ITER, Resp. Filière | `.csv`/`.xlsx` UTF-8 <= 10 Mo. | Contrôle anti-zip-bomb (20 Mo), validation des règles `L1`/`L2`/`L3` (`TC` rejeté en L3), tolérance `null-safe` (`prenoms`, `enseignant_id`, `salle_id`), transaction atomique. | Rapport détaillé + trace `audit_logs`. Zéro import étudiants. |
+| **UC12** | Générer coupons PDF/QR (initiaux & secours) | Directeur ITER, Resp. Filière | Campagne `ouverte`, `effectif_attendu > 0`. | Génération de lots `INIT-...` (`<= E`) et `SEC-...` (marge de remplacement `min(15, max(3, ceil(0.20 × E)))`), stockage exclusif en **HMAC-SHA256 poivré**, rendu DomPDF hors verrou. | Aucun code clair conservé en base (`Cache-Control: no-store`). |
+| **UC13** | Consulter `audit_logs` & exporter CSV protégé | Directeur ITER *(exclusif)* | Rôle `direction_iter`. | Filtrage combinable (action, utilisateur, dates) et export CSV UTF-8 BOM avec neutralisation anti-formules tableur (`CWE-1236`). | Zéro trace des routes `/evaluer/*`. |
+| **UC14** | Évaluer un enseignement reçu (Volet A) | Étudiant Répondant | Campagne `ouverte`, coupon actif, quota classe `< E`. | Accès `/evaluer` par code ou `#code=` (effacé de l'URL), tableau de bord des ECUE (badges `Tronc commun L2` / `Filière` en L2 uniquement), saisie échelle 4 niveaux + `Sans objet`, brouillon `localStorage`, soumission atomique. | `<<include>>` UC14a ; `<<extend>>` UC14b si `has_tp == true`. |
+| **UC14a** | Contrôler quota `<= E`, émarger CSPRNG & brûler | Système (inclus par UC14, UC15) | `DB::transaction()` + `lockForUpdate()`. | Double garde bloquant tout nouveau coupon au-delà de `effectif_attendu` ; insertion `EmargementJeton` (PK CSPRNG, `DATE`), brûlage si complet, insertion `SoumissionAnonyme` (PK CSPRNG, `UUID v4`, zéro FK) et `ReponseDetail` mélangés **Fisher-Yates**. | Zéro IP, zéro `User-Agent`, zéro `audit_logs`. |
+| **UC14b** | Compléter le bloc TP | Étudiant Répondant | `ecue.has_tp == true`. | Affichage conditionnel des 3 critères `ITER-TP-01..03`. | Rattaché au même bulletin anonyme. |
+| **UC15** | Évaluer Org. & Infra. (Volet B) | Étudiant Répondant | `inclure_volet_semestriel = true`, Volet B non voté. | Évaluation unique par coupon des 14 items fermés et 2 champs ouverts sur le campus Marcory. | `<<include>>` UC14a (`type_volet = semestriel`, `affectation_id = NULL`). |
 
 ---
 
 ## 3. Vue statique métier — Diagramme de classes Eloquent (`02_classes_metier_eloquent`)
 
-- **SVG vectoriel :** [02_classes_metier_eloquent.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/svg/02_classes_metier_eloquent.svg)
-- **Source PlantUML :** [02_classes_metier_eloquent.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/puml/02_classes_metier_eloquent.puml)
+- **SVG vectoriel :** [02_classes_metier_eloquent.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/svg/02_classes_metier_eloquent.svg)
+- **Source PlantUML :** [02_classes_metier_eloquent.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/puml/02_classes_metier_eloquent.puml)
 
-![Diagramme de classes métier UML 2.5 — 21 Modèles Eloquent + 2 Pivots (23 Tables SQL)](conception_uml/svg/02_classes_metier_eloquent.svg)
+![Diagramme de classes métier UML 2.5 — 22 Modèles Eloquent + 2 Pivots (24 Tables Métier)](conception_uml/svg/02_classes_metier_eloquent.svg)
 
 ```mermaid
 classDiagram
     class Departement { +id; +code; +intitule; +directeur_nom }
     class AnneeAcademique { +id; +libelle; +is_courante }
-    class Filiere { +id; +code; +niveau_entree }
+    class Filiere { +id; +code "TC_L1|TC|I|IMT|EEA"; +niveau_entree }
     class Classe { +id; +code; +niveau }
-    class Salle { +id; +code; +intitule; +batiment_ou_zone }
-    class Ue { +id; +code; +semestre; +credits_cect }
-    class Ecue { +id; +code; +vh_cm; +vh_td; +vh_tp; +has_tp; +source_donnee }
-    class Enseignant { +id; +matricule_interne; +nom; +prenoms; +nom_affiche_edt; +statut }
-    class Affectation { +id; +semestre; +enseignant_id; +salle_id; +creneau_edt }
+    class Salle { +id; +code; +intitule; +capacite }
+    class Ue { +id; +filiere_id; +filieres_cibles json?; +code; +niveau; +semestre }
+    class Ecue { +id; +code; +vh_cm; +vh_td; +vh_tp; +has_tp }
+    class Enseignant { +id; +matricule_interne; +nom_affiche_edt; +statut; +grade_cames; +cts_cames }
+    class Affectation { +id; +semestre; +enseignant_id?; +salle_id?; +creneau_edt? }
 
-    class Campagne { +id; +titre; +cible_enseignants; +statut; +seuil_k_anonymat }
-    class JetonEvaluation { +id; +token_hash; +is_epuise; +epuise_date }
-    class EmargementJeton { +id; +type_volet; +emarge_date }
+    class Campagne { +id; +titre; +statut; +date_cloture?; +seuil_k_anonymat }
+    class JetonEvaluation { +id; +token_hash; +is_hmac_peppered; +lot_reference?; +is_epuise }
+    class EmargementJeton { +id CSPRNG; +type_volet; +emarge_date }
 
-    class Question { +id; +code; +volet; +inclure_fiche_synthese_cames; +requiert_tp }
-    class SoumissionAnonyme { +id; +uuid; +type_volet; +submitted_date; +suspect_uniforme }
-    class ReponseDetail { +id; +valeur_numerique; +valeur_texte; +masquer_impression }
+    class Question { +id; +code; +volet; +rubrique_cames?; +inclure_fiche_synthese_cames; +requiert_tp }
+    class SoumissionAnonyme { +id CSPRNG; +uuid; +type_volet; +submitted_date; +suspect_uniforme }
+    class ReponseDetail { +id CSPRNG; +valeur_numerique?; +valeur_texte?; +masquer_impression }
 
-    class User { +id; +username; +role; +filiere_id; +enseignant_lie_id }
+    class User { +id; +username; +role "direction_iter|evaluateur_responsable"; +filiere_id?; +enseignant_lie_id? }
     class DesignationEvaluateur { +id; +reference_lettre; +date_signature_lettre }
-    class FicheSequence { +id; +statut_depot; +qualite_remplissage; +vh_prevu_total; +vh_realise_total; +couverture_notions }
-    class SyntheseCames { +id; +effectif_echantillon_retenu; +date_fiche_synthese; +pdf_sha256 }
-    class PlanActionPdca { +id; +axe_concerne; +constat; +action_decidee; +statut }
-    class AuditLog { +id; +action; +cible_type; +details_json; +ip_admin }
+    class FicheSequence { +id; +statut_depot; +qualite_remplissage; +vh_prevu_total; +vh_realise_total }
+    class SeanceSequence { +id; +date_seance; +plage_horaire; +duree_minutes; +est_signee; +contenu }
+    class SyntheseCames { +id; +effectif_echantillon_retenu; +date_fiche_synthese; +pdf_sha256? }
+    class PlanActionPdca { +id; +axe_concerne; +constat; +action_decidee; +echeance?; +statut }
+    class AuditLog { +id; +action; +cible_type?; +details_json; +ip_admin? }
 
     Departement "1" --> "1..*" Filiere
     Filiere "1" --> "0..*" Classe
@@ -200,7 +200,9 @@ classDiagram
     SoumissionAnonyme "1" *-- "1..*" ReponseDetail
     Question "1" --> "0..*" ReponseDetail
     Affectation "1" --> "0..1" FicheSequence
+    Affectation "1" *-- "0..*" SeanceSequence
     User "0..1" --> "0..*" FicheSequence
+    User "0..1" --> "0..*" SeanceSequence
     User "1" --> "0..*" DesignationEvaluateur
     DesignationEvaluateur "1" --> "0..*" SyntheseCames
     Affectation "1" --> "0..*" SyntheseCames
@@ -208,299 +210,275 @@ classDiagram
     User "0..1" --> "0..*" AuditLog
 ```
 
-### 3.1. Organisation en 4 packages UML et barrière d'anonymat ARTCI
+### 3.1. Organisation en 4 packages UML
 
-1. **Package `Académique ITER` (9 modèles — zéro `Etudiant`)** : `Departement`, `AnneeAcademique`, `Filiere`, `Classe`, `Salle`, `Ue`, `Ecue`, `Enseignant`, `Affectation`.
-   - Composition stricte `Ue "1" *-- "1..*" Ecue` : un ECUE n'existe jamais sans son UE parente (`STxxSU` → `STxxSUE`).
-   - Pivot métier `N:M` matérialisé par `Affectation` (`Q6`) avec clés étrangères optionnelles `enseignant_id` (`0..1` pour `STIM511`) et `salle_id` (`0..1`).
-   - Classe `Enseignant` stéréotypée *Entity sans login (`Q19`)* : elle ne descend pas d'`Authenticatable` et n'est liée à aucun identifiant de connexion.
-2. **Package `Campagnes & Jetons Jetables` (3 modèles + 2 tables pivots)** : `Campagne`, `JetonEvaluation`, `EmargementJeton` (+ `campagne_classes` portant `effectif_attendu`, et `campagne_affectations`).
-   - `JetonEvaluation` stocke exclusivement le hash SHA-256 (`token_hash`) du coupon jetable et passe à `is_epuise = true` dès que tous les volets ouverts de la classe sont soumis (ou à la clôture).
-   - `EmargementJeton` trace uniquement *quel volet a déjà été voté sur ce jeton*, avec une date tronquée au jour (`DATE`).
-3. **Package `Urne Anonyme ARTCI` (3 modèles)** : `Question`, `SoumissionAnonyme`, `ReponseDetail`.
-   - **Barrière physique « ZÉRO FK / ZÉRO IDENTITÉ »** : aucune association ni clé étrangère ne relie `JetonEvaluation` ou `EmargementJeton` à `SoumissionAnonyme`. Même avec un accès complet en lecture au SGBD, il est impossible de relier un bulletin à un coupon ni à une personne.
-   - `Question.inclure_fiche_synthese_cames` conserve les **26 items** CAMES dans la base (pour le CIAQ) tout en n'exportant que **25 lignes** dans la Fiche Synthèse officielle (exclusion de `CAMES-04`).
-4. **Package `Gouvernance RBAC, Fiches de Séquence, Conformité CAMES, PDCA & Audit` (6 modèles)** : `User`, `DesignationEvaluateur`, **`FicheSequence`**, `SyntheseCames`, `PlanActionPdca`, `AuditLog`.
-   - **`FicheSequence`** (`0..1` par `Affectation`) matérialise le contrôle administratif demandé par **M. CAMARA** : statut et date de dépôt, complétude des champs, volume horaire prévu vs réalisé, couverture des notions du programme et observations de la Direction (**sans login enseignant**).
-   - `User.enseignant_lie_id` (`0..1`) sert exclusivement à **empêcher l'auto-évaluation** (un responsable de filière ne peut pas produire la fiche d'un cours qu'il enseigne lui-même).
-   - `PlanActionPdca` ne comporte plus d'option d'exposition étudiante : le suivi PDCA est un outil interne Direction ITER / CIAQ (preuve DGQE `C.1.4.6.5`).
+1. **Package `Académique ITER` (`9` modèles — zéro `Etudiant`)** : `Departement`, `AnneeAcademique`, `Filiere` (**5 codes : `TC_L1`, `TC` Licence 2, `I`, `IMT`, `EEA`**), `Classe`, `Salle`, `Ue` (**`filieres_cibles` JSON + `acceptsClasse()`**), `Ecue`, `Enseignant` (*sans login*), `Affectation` (*`scopeForFiliereFilter()`*).
+2. **Package `Campagnes & Jetons Jetables` (`3` modèles + `2` pivots)** : `Campagne` (`date_cloture`, `plafondEmissionJetons()`), `JetonEvaluation` (`token_hash` HMAC-SHA256 poivré, `is_hmac_peppered`, `lot_reference`), `EmargementJeton` (PK 53 bits CSPRNG, `emarge_date`).
+3. **Package `Urne Anonyme ARTCI` (`3` modèles)** : `Question`, `SoumissionAnonyme` (PK 53 bits CSPRNG, `uuid`, `submitted_date`), `ReponseDetail` (PK 53 bits CSPRNG, mélange Fisher-Yates). **Aucune clé étrangère** ne relie ce package aux jetons ou aux émargements.
+4. **Package `Gouvernance RBAC, Fiches & Séances, CAMES, PDCA & Audit` (`7` modèles)** : `User` (**2 rôles**), `DesignationEvaluateur`, `FicheSequence` (`1`–`0..1`), **`SeanceSequence` (`1`–`0..*`, 22e modèle)**, `SyntheseCames`, `PlanActionPdca`, `AuditLog`.
 
 ---
 
-## 4. Vue statique applicative — Architecture MVC + Services Laravel (`03_architecture_mvc_laravel`)
+## 4. Vue statique applicative — Architecture MVC + Services Laravel 13 (`03_architecture_mvc_laravel`)
 
-- **SVG vectoriel :** [03_architecture_mvc_laravel.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/svg/03_architecture_mvc_laravel.svg)
-- **Source PlantUML :** [03_architecture_mvc_laravel.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/puml/03_architecture_mvc_laravel.puml)
+- **SVG vectoriel :** [03_architecture_mvc_laravel.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/svg/03_architecture_mvc_laravel.svg)
+- **Source PlantUML :** [03_architecture_mvc_laravel.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/puml/03_architecture_mvc_laravel.puml)
 
-![Architecture MVC et Services Laravel 11/12 — UTT-LOKO ITER](conception_uml/svg/03_architecture_mvc_laravel.svg)
+![Architecture MVC et 10 Services Laravel 13 — UTT-LOKO ITER](conception_uml/svg/03_architecture_mvc_laravel.svg)
 
 ```mermaid
 flowchart TB
     subgraph L1["1. Présentation & Middlewares"]
-        V1["Blade Back-Office + Chart.js"]
-        V2["Blade /evaluer + Alpine.js\n(Jeton/QR < 100 Ko)"]
-        MW1["EnsureRoleMiddleware (RBAC)"]
-        MW2["StripStudentIpMiddleware (/evaluer/*)"]
+        V1["Blade /evaluer + Alpine.js"]
+        V2["Blade Back-Office + Chart.js"]
+        MW1["EnsureRoleMiddleware (2 rôles)"]
+        MW2["StripStudentIp + SecurityHeaders"]
     end
-    subgraph L2["2. Controllers, FormRequests & Policies"]
+    subgraph L2["2. 13 Contrôleurs Laravel 13"]
         C1["TokenVoteController"]
-        C2["ScolariteImportController"]
-        C3["CampagneController & FicheSequenceController"]
-        C4["SyntheseCamesController"]
-        C5["CiaqReportController"]
+        C2["Auth · Dashboard · Referentiel · ScolariteImport"]
+        C3["Campagne · FicheSequence · Attachment"]
+        C4["Resultats · Designation · SyntheseCames"]
+        C5["PlanActionPdca · AuditLog"]
     end
-    subgraph L3["3. Services Métier (app/Services/)"]
+    subgraph L3["3. 10 Services Métier (app/Services/)"]
         S1["AnonymizationVoteService"]
         S2["StatisticalAggregationService"]
         S3["CamesComplianceValidator"]
-        S4["CamesPdfGeneratorService & TokenCouponPdfService"]
-        S5["ScolariteImportService"]
+        S4["CamesPdfGeneratorService"]
+        S5["TokenCouponPdfService"]
+        S6["FicheSequencePdfService"]
+        S7["CiaqReportPdfService"]
+        S8["StatisticalExcelExportService"]
+        S9["ScolariteImportService"]
+        S10["AuditLoggerService"]
     end
     subgraph L4["4. Persistance & Librairies locales"]
-        DB[("21 Modèles Eloquent + 2 pivots\n(23 tables SQL)")]
+        DB[("22 Modèles + 2 pivots\n(24 tables métier · 25 SQL)")]
         PDF["barryvdh/laravel-dompdf"]
-        XLS["openspout / laravel-excel"]
-        ST["Storage local + SHA-256"]
+        XLS["openspout/openspout"]
+        ST["Storage local privé + HMAC/SHA-256"]
     end
 
-    V2 --> MW2 --> C1 --> S1 --> DB
-    V1 --> MW1 --> C2 --> S5 --> XLS
-    S5 --> DB
-    MW1 --> C3 --> S4
-    MW1 --> C4 --> S3 & S2 & S4
-    S4 --> PDF & ST
-    MW1 --> C5 --> S2 --> DB
+    V1 --> MW2 --> C1 --> S1 --> DB
+    V2 --> MW1 --> C2 & C3 & C4 & C5
+    C2 --> S9 & S10
+    C3 --> S5 & S6
+    C4 --> S2 & S3 & S4 & S7 & S8
+    C5 --> S10
+    S4 & S5 & S6 & S7 --> PDF
+    S8 & S9 --> XLS
+    S4 --> ST
 ```
 
-### 4.1. Responsabilités des Services métier (`app/Services/`)
+### 4.1. Responsabilités des 10 Services métier (`app/Services/`)
 
-| Service | Responsabilité unique | Dépendances principales |
+| Service | Responsabilité unique | Dépendances clés |
 | :--- | :--- | :--- |
-| **`AnonymizationVoteService`** | Exécute la transaction atomique `DB::transaction()` d'émargement du jeton, brûle le coupon si tous les volets ouverts sont complétés (`is_epuise = true`), et dépose un bulletin anonyme (`UUID v4`, `DATE`, zéro IP/User-Agent, détection `suspect_uniforme`). | `JetonEvaluation`, `EmargementJeton`, `SoumissionAnonyme`, `ReponseDetail` |
-| **`StatisticalAggregationService`** | Calcule fréquences `n1..n4`, pourcentages **hors `Sans objet (NULL)`**, moyennes, écart-type, taux de participation ($N / \text{effectif\_attendu}$, alerte `< 35 %`), masque *k*-anonymat (`N < 5`) et tirage reproductible à graine (`N ≤ 50`). | `SoumissionAnonyme`, `ReponseDetail`, `Question`, `campagne_classes` |
-| **`CamesComplianceValidator`** | Vérifie les **5 garde-fous bloquants** de la Note CAMES `139.2025` (enseignant permanent renseigné, `N ≥ 5`, `date_signature_lettre < date_fiche_synthese`, 3 personnes distinctes, 3 encadrés + Code d'Éthique). | `SyntheseCames`, `DesignationEvaluateur`, `Affectation`, `Enseignant` |
-| **`CamesPdfGeneratorService` & `TokenCouponPdfService`** | Génère d'une part le PDF officiel de la Fiche Synthèse CAMES (**25 lignes** hors `CAMES-04`, logo UTT-LOKO, hash `SHA-256`), et d'autre part les **planches PDF de coupons jetables** (code 8 car. + QR code local, stockés uniquement sous forme SHA-256). | `barryvdh/laravel-dompdf`, `Storage`, `AuditLog` |
-| **`ScolariteImportService`** | Ingère en transaction les **4 gabarits CSV/XLSX (`Q8`)** (`enseignants`, `maquettes`, `affectations`, `classes & salles` — **zéro import étudiants**) avec logique `null-safe`, normalisation `L1` → `TC_L1` (`Q3`), activation automatique `has_tp` si `vh_tp > 0`. | `openspout`, `Salle`, `Classe`, `Ue`, `Ecue`, `Enseignant`, `Affectation`, `AuditLog` |
+| **`AnonymizationVoteService`** | Vérifie le code HMAC-SHA256 poivré, applique la **double garde atomique de quota `<= effectif_attendu`**, émarge avec PK CSPRNG, brûle le coupon si complet et insère le bulletin + réponses mélangées **Fisher-Yates**. | `JetonEvaluation`, `EmargementJeton`, `SoumissionAnonyme`, `ReponseDetail` |
+| **`StatisticalAggregationService`** | Calcule fréquences `n1..n4`, % hors `NULL`, écart-type, participation (`T_part`, alerte `< 35 %`), *k*-anonymat (`N >= 5`), tirage reproductible (`N <= 50`), rubriques pédagogiques et Volet B (incluant le filtre **`TC` = L2**). | `SoumissionAnonyme`, `ReponseDetail`, `Question`, `Filiere` |
+| **`CamesComplianceValidator`** | Vérifie les **5 garde-fous bloquants** de la Note CAMES `139.2025` (permanent, `N >= 5`, chronologie lettre/fiche, 3 personnes distinctes, 3 encadrés + éthique). | `SyntheseCames`, `DesignationEvaluateur`, `Affectation`, `Enseignant` |
+| **`CamesPdfGeneratorService`** | Rend la Fiche Synthèse CAMES officielle (**25 lignes** hors `CAMES-04`), stocke sur disque privé `local`, calcule `pdf_sha256` et trace dans `audit_logs`. | `barryvdh/laravel-dompdf`, `Storage`, `AuditLoggerService` |
+| **`TokenCouponPdfService`** | Génère les lots initiaux (`INIT-...`) et de remplacement (`SEC-...`, marge plafonnée), rend le PDF hors verrou `lockForUpdate()` avec compensation en cas d'erreur et QR SVG local. | `barryvdh/laravel-dompdf`, `JetonEvaluation` |
+| **`FicheSequencePdfService`** | Produit la vraie **Fiche de Séquence UTT-LOKO** (pré-remplie ou renseignée séance par séance) en PDF officiel UTF-8. | `barryvdh/laravel-dompdf`, `SeanceSequence`, `FicheSequence` |
+| **`CiaqReportPdfService`** | Génère le rapport consolidé PDF croisant Volet A/B (filtrable par `forFiliereFilter()`), fiches de séquence et plans PDCA. | `barryvdh/laravel-dompdf`, `StatisticalAggregationService`, `PlanActionPdca` |
+| **`StatisticalExcelExportService`** | Exporte un classeur `.xlsx` anonymisé protégé par *k*-anonymat et filtrable par `forFiliereFilter()`. | `openspout/openspout`, `StatisticalAggregationService` |
+| **`ScolariteImportService`** | Ingère les 4 gabarits `.csv`/`.xlsx` (`Q8`, anti-zip-bomb `20 Mo`), applique les règles **`L1 -> TC_L1`**, **`L2 -> TC ou I/IMT/EEA`**, **`L3 -> I/IMT/EEA sans TC`**, contrôle `Ue::acceptsClasse()` et force `affectations.filiere_id = classe.filiere_id`. | `openspout/openspout`, `Ue`, `Classe`, `Affectation`, `AuditLoggerService` |
+| **`AuditLoggerService`** | Journalise exclusivement les actions d'administration back-office (Art. 41 Loi `2013-450`), jamais les routes `/evaluer/*`. | `AuditLog` |
 
 ---
 
 ## 5. Vue dynamique — Diagrammes de séquence critiques (`04` à `06`)
 
-### 5.1. Séquence 04 — Vote anonyme par jeton jetable & auto-destruction
+### 5.1. Séquence 04 — Vote anonyme, HMAC-SHA256 poivré, quota `<= E` & PK CSPRNG
 
-- **SVG vectoriel :** [04_sequence_vote_anonyme.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/svg/04_sequence_vote_anonyme.svg)
-- **Source PlantUML :** [04_sequence_vote_anonyme.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/puml/04_sequence_vote_anonyme.puml)
+- **SVG vectoriel :** [04_sequence_vote_anonyme.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/svg/04_sequence_vote_anonyme.svg)
+- **Source PlantUML :** [04_sequence_vote_anonyme.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/puml/04_sequence_vote_anonyme.puml)
 
-![Diagramme de séquence — Vote anonyme par jeton jetable et auto-destruction](conception_uml/svg/04_sequence_vote_anonyme.svg)
+![Diagramme de séquence — Vote anonyme HMAC-SHA256, quota urne et PK CSPRNG](conception_uml/svg/04_sequence_vote_anonyme.svg)
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Etu as Étudiant Répondant (Coupon / QR)
-    participant Ctrl as TokenVoteController (/evaluer)
-    participant Req as SubmitVoteRequest
+    participant Ctrl as TokenVoteController (stripIp)
     participant Svc as AnonymizationVoteService
-    participant Jeton as JetonEvaluation & EmargementJeton
-    participant Urne as Urne Anonyme
+    participant Jeton as Campagne & JetonEvaluation
+    participant Emarg as EmargementJeton (CSPRNG)
+    participant Urne as Urne Anonyme (CSPRNG · Zéro FK)
 
-    Etu->>Ctrl: POST /evaluer/{volet} (code_jeton, réponses, durée — SANS IP)
-    Ctrl->>Req: valider(1..4|NULL, textes facultatifs, has_tp)
-    Req-->>Ctrl: données validées
-    alt Campagne fermée OU jeton invalide/épuisé OU volet déjà émargé
-        Ctrl->>Jeton: vérifier SHA-256(code), is_epuise=false & unicité volet
-        Ctrl-->>Etu: 422 / Jeton invalide, épuisé ou volet déjà soumis
-    else Jeton valide et volet non émargé
-        critical DB::transaction() — Barrière ARTCI
-            Ctrl->>Svc: enregistrerVoteAnonyme(token_hash, volet, réponses)
-            Svc->>Jeton: INSERT EmargementJeton(emarge_date=DATE)
-            Svc->>Jeton: si complet : is_epuise=true, epuise_date=DATE
-            Svc->>Urne: INSERT SoumissionAnonyme (UUID v4, ZÉRO jeton_id)
-            Svc->>Urne: INSERT N × ReponseDetail (1..4|NULL)
+    Etu->>Ctrl: POST /evaluer/verifier (code 8 car., sans IP stockée)
+    Ctrl->>Jeton: findByRawCode() -> HMAC-SHA256(code, pepper HKDF)
+    alt Coupon invalide / épuisé / clôturé OU quota classe E atteint
+        Jeton-->>Ctrl: Rejet
+        Ctrl-->>Etu: Message d'erreur clair (zéro audit_logs)
+    else Place disponible (<= effectif_attendu)
+        Etu->>Ctrl: POST /evaluer/{volet} (réponses 1..4|NULL, textes)
+        critical DB::transaction() + lockForUpdate() — ARTCI
+            Ctrl->>Svc: soumettreVote(code, volet, réponses, durée)
+            Svc->>Jeton: Double garde quota classe <= E
+            Svc->>Emarg: INSERT id=CSPRNG, emarge_date=DATE
+            Svc->>Jeton: si complet -> is_epuise=true
+            Svc->>Urne: INSERT SoumissionAnonyme (id=CSPRNG, UUID v4, DATE)
+            Svc->>Urne: INSERT ReponseDetail (id=CSPRNG, Fisher-Yates)
             Svc-->>Ctrl: COMMIT
         end
-        Ctrl-->>Etu: 200 OK — Purge localStorage (jeton brûlé si complet)
+        Ctrl-->>Etu: 200 OK — Purge localStorage (zéro audit_logs)
     end
 ```
 
-**Points de vigilance garantis par le flux :**
-- Le middleware `StripStudentIpMiddleware` neutralise toute trace d'adresse IP et de `User-Agent` sur les routes `/evaluer/*`.
-- Le fragment `critical` assure qu'un jeton ne peut jamais être émargé ou brûlé sans que son bulletin soit effectivement déposé (et inversement).
-- La détection `suspect_uniforme` s'exécute en mémoire (ex. durée `< 20 s` ou réponses intégralement identiques) sans jamais rejeter automatiquement le vote (Art. 25 de la Loi `2013-450`).
+### 5.2. Séquence 05 — Synthèse CAMES (Note `139.2025`) & vérificateur `SHA-256`
 
-### 5.2. Séquence 05 — Contrôles Note CAMES `139.2025` & export PDF Fiche Synthèse (`SHA-256`)
+- **SVG vectoriel :** [05_sequence_fiche_synthese_cames.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/svg/05_sequence_fiche_synthese_cames.svg)
+- **Source PlantUML :** [05_sequence_fiche_synthese_cames.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/puml/05_sequence_fiche_synthese_cames.puml)
 
-- **SVG vectoriel :** [05_sequence_fiche_synthese_cames.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/svg/05_sequence_fiche_synthese_cames.svg)
-- **Source PlantUML :** [05_sequence_fiche_synthese_cames.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/puml/05_sequence_fiche_synthese_cames.puml)
-
-![Diagramme de séquence — Fiche Synthèse CAMES Note 139.2025 et PDF SHA-256](conception_uml/svg/05_sequence_fiche_synthese_cames.svg)
+![Diagramme de séquence — Synthèse CAMES Note 139.2025 et vérification SHA-256](conception_uml/svg/05_sequence_fiche_synthese_cames.svg)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Dir as Directeur ITER
+    actor Dir as Directeur ITER (ou rf.iter brouillon)
     participant Ctrl as SyntheseCamesController
     participant Val as CamesComplianceValidator
     participant Stat as StatisticalAggregationService
     participant Pdf as CamesPdfGeneratorService
-    participant Aud as AuditLog & Storage
+    participant Aud as Storage privé & AuditLog
 
-    Dir->>Ctrl: POST /syntheses-cames/{id}/export-pdf
-    Ctrl->>Val: verifierConformite(synthese, affectation, designation)
+    Dir->>Ctrl: PUT /admin/syntheses-cames/{camp}/{aff} (brouillon)
+    Dir->>Ctrl: POST /admin/syntheses-cames/{id}/export-pdf (direction_iter)
+    Ctrl->>Val: verifierConformite(synthese, aff, designation)
     alt Violation d'un des 5 garde-fous CAMES
-        Val-->>Ctrl: ValidationException (motifs précis)
-        Ctrl-->>Dir: 422 — Génération PDF bloquée
-    else Tous les garde-fous validés
-        Val-->>Ctrl: conforme = true
-        Ctrl->>Stat: agregerPourCames(inclure_synthese=true, max=50)
-        Stat-->>Ctrl: stats 25 lignes (hors CAMES-04) + graine
-        Ctrl->>Pdf: rendrePdf(logo UTT-LOKO, 25 lignes, double sign.)
-        Pdf->>Aud: stocker PDF + hash SHA-256 + INSERT AuditLog
-        Ctrl-->>Dir: PDF officiel (remise entretien humain Q18)
+        Val-->>Ctrl: ValidationException
+        Ctrl-->>Dir: 422 — PDF bloqué
+    else Conforme
+        Val-->>Ctrl: true
+        Ctrl->>Stat: agregerPourCames(plafond <= 50)
+        Stat-->>Ctrl: 25 lignes (hors CAMES-04) + graine
+        Ctrl->>Pdf: rendrePdf(logo UTT-LOKO, double signature)
+        Pdf->>Aud: stocker PDF + pdf_sha256 + AuditLog
+        Ctrl-->>Dir: PDF officiel (remise entretien Q18)
+        Dir->>Ctrl: POST /admin/syntheses-cames/{id}/verifier-integrite
+        Ctrl->>Aud: hash_equals(pdf_sha256, hash_file('sha256', pdf))
     end
 ```
 
-**Les 5 garde-fous bloquants vérifiés par `CamesComplianceValidator` :**
-1. L'affectation possède un **`enseignant_id` non nul** (cas `STIM511` bloqué tant qu'il est vacant) dont le statut est **`permanent`** (`Q27`).
-2. L'effectif répondant satisfait **`N ≥ 5`** (*k*-anonymat).
-3. La chronologie réglementaire est respectée : **`date_signature_lettre < date_fiche_synthese`** (Note CAMES `139.2025`).
-4. Les trois acteurs sont **strictement distincts** : évaluateur des enseignements ≠ évaluateur pédagogique ≠ enseignant titulaire du cours évalué.
-5. Les **3 encadrés qualitatifs** sont renseignés et la case **Code d'Éthique CAMES** est validée.
+### 5.3. Séquence 06 — Import CSV/Excel (`Q8`) & règles `L1` / `L2` / `L3`
 
-### 5.3. Séquence 06 — Import transactionnel des 4 CSV / Excel Scolarité (`Q8`, sans étudiants)
+- **SVG vectoriel :** [06_sequence_import_scolarite.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/svg/06_sequence_import_scolarite.svg)
+- **Source PlantUML :** [06_sequence_import_scolarite.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/puml/06_sequence_import_scolarite.puml)
 
-- **SVG vectoriel :** [06_sequence_import_scolarite.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/svg/06_sequence_import_scolarite.svg)
-- **Source PlantUML :** [06_sequence_import_scolarite.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/puml/06_sequence_import_scolarite.puml)
-
-![Diagramme de séquence — Import transactionnel des 4 CSV/Excel Scolarité Q8](conception_uml/svg/06_sequence_import_scolarite.svg)
+![Diagramme de séquence — Import transactionnel CSV/Excel Scolarité (L1/L2/L3)](conception_uml/svg/06_sequence_import_scolarite.svg)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Adm as Admin Scolarité
+    actor Adm as Directeur ITER / rf.iter
     participant Ctrl as ScolariteImportController
-    participant Svc as ScolariteImportService
+    participant Svc as ScolariteImportService (OpenSpout)
     participant DB as DB::transaction (Référentiel)
     participant Aud as AuditLog
 
-    Adm->>Ctrl: POST /admin/imports/{type} (.csv / .xlsx UTF-8)
-    Ctrl->>Svc: importer(type, fichier)
-    Svc->>Svc: valider en-têtes normalisés
-    loop Pour chaque ligne des 4 CSV/XLSX (sans étudiants)
-        Svc->>DB: updateOrCreate(Salle / Classe / Enseignant / UE / ECUE)
-        Svc->>DB: updateOrCreate(Affectation[classe, ecue, ens?, salle?])
-        DB-->>Svc: créée / maj / rejetée + motif ligne
+    Adm->>Ctrl: POST /admin/imports/{type} (.csv / .xlsx UTF-8, max 10 Mo)
+    Ctrl->>Svc: importFile(type, path, ext)
+    Svc->>Svc: contrôle zip-bomb (<= 20 Mo) & en-têtes normalisés
+    loop Chaque ligne (classes/salles | enseignants | maquettes | affectations)
+        Svc->>DB: L1 -> TC_L1 | L2 -> TC ou I/IMT/EEA | L3 -> I/IMT/EEA (zéro TC)
+        Svc->>Svc: vérifier Ue::acceptsClasse(classe) & cohérence filiere_code
+        Svc->>DB: updateOrCreate(Affectation -> filiere_id = classe.filiere_id)
     end
-    Svc->>Aud: INSERT AuditLog('import_scolarite', stats_json)
+    Svc->>Aud: AuditLog('import_scolarite', stats_json)
     Svc-->>Ctrl: ImportReportDTO
-    Ctrl-->>Adm: Rapport récapitulatif téléchargeable
+    Ctrl-->>Adm: Rapport détaillé (zéro import étudiant)
 ```
-
-**Comportement idempotent et `null-safe` sur les 4 CSV réels :**
-- Rejouer deux fois le même fichier met à jour les enregistrements existants sans créer de doublons (`updateOrCreate` sur les clés naturelles `code` / `matricule_interne` / clé composite d'affectation).
-- Les **18/22 enseignants** sans prénom distinct sont acceptés sans erreur (`prenoms = NULL`).
-- La ligne **91** (`STIM511`) est importée avec `enseignant_id = NULL` et un avertissement informatif non bloquant.
-- Toute ligne de niveau `L1` force automatiquement `filiere_code = TC_L1` (`Q3`), tout ECUE avec `vh_tp > 0` active `has_tp = true`, et **aucune liste nominative d'étudiants n'est importée** (les effectifs sont saisis par campagne).
 
 ---
 
 ## 6. Vue comportementale — États-transitions & Activité (`07_etats_et_activite`)
 
-- **SVG vectoriel :** [07_etats_et_activite.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/svg/07_etats_et_activite.svg)
-- **Source PlantUML :** [07_etats_et_activite.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/conception_uml/puml/07_etats_et_activite.puml)
+- **SVG vectoriel :** [07_etats_et_activite.svg](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/svg/07_etats_et_activite.svg)
+- **Source PlantUML :** [07_etats_et_activite.puml](file:///c:/Users/prince/Music/systeme_d_evaluation_des_professeurs/documentation_projet/conception_uml/puml/07_etats_et_activite.puml)
 
-![Diagrammes d'états-transitions et d'activité UML 2.5 — UTT-LOKO ITER (Jetons Jetables)](conception_uml/svg/07_etats_et_activite.svg)
+![États-transitions (Campagne, SyntheseCames) et activité /evaluer — UML 2.5](conception_uml/svg/07_etats_et_activite.svg)
 
 ```mermaid
 stateDiagram-v2
-    state "Cycle de vie Campagne & Jetons (Q4)" as Camp {
-        [*] --> Brouillon : Affectations & effectifs_attendus saisis
-        Brouillon --> Ouverte : ouvrir() [génère jetons pass]
-        Ouverte --> Cloturee : cloturer() [expire jetons restants]
+    state "Cycle Campagne & Jetons (Q4)" as Camp {
+        [*] --> Brouillon : Affectations, date_cloture? & E saisis
+        Brouillon --> Ouverte : ouvrir() [INIT + SEC <= plafond]
+        Ouverte --> Cloturee : cloturer() / auto date_cloture [HMAC brouillés]
         Cloturee --> [*]
     }
-    state "Cycle de vie SyntheseCames (Note 139.2025)" as Syn {
+    state "Cycle SyntheseCames (Note 139.2025)" as Syn {
         [*] --> SynBrouillon : 3 encadrés saisis (N >= 5)
-        SynBrouillon --> ValideePdfScelle : valider() [5 garde-fous]
+        SynBrouillon --> ValideePdfScelle : exportPdf() [5 garde-fous + SHA-256]
         ValideePdfScelle --> RemiseEnEntretien : remettreEnEntretien() (Q18)
         RemiseEnEntretien --> [*]
     }
 ```
 
-### 6.1. Garde-fous des transitions d'états
+### 6.1. Garde-fous des transitions et parcours `/evaluer`
 
-- **`Campagne` & `JetonEvaluation`** :
-  - `brouillon` → `ouverte` exige au moins une affectation rattachée dans `campagne_affectations` et au moins une classe dans `campagne_classes` ayant **`effectif_attendu > 0`** ; elle déclenche la génération du lot de jetons jetables.
-  - `ouverte` → `cloturee` expire automatiquement tous les coupons non épuisés (`is_epuise = true`) et gèle définitivement les formulaires ; cette transition intervient **avant la publication des notes d'examen**.
-- **`SyntheseCames`** :
-  - `brouillon` → `validee` déclenche `CamesComplianceValidator` et verrouille le contenu des 3 encadrés dès que l'empreinte `pdf_sha256` est écrite (Loi ivoirienne `2013-546`).
-  - `validee` → `remise_entretien` trace la date de remise physique du bilan PDF à l'enseignant lors de l'entretien individuel (`Q18`) et lance la rétention d'archive (5 ans).
-
-### 6.2. Parcours d'activité répondant sur `/evaluer` & résilience réseau (`localStorage`)
-
-1. Saisie du **code jeton de 8 caractères** ou scan du **QR code** imprimé sur le coupon (aucun compte, aucun matricule).
-2. Choix d'un volet non encore émargé sur ce jeton :
-   - **Volet A (ECUE)** : 26 items CAMES (`1..4` ou `Sans objet`) + 2 items ITER + 3 zones ouvertes facultatives ; **si `ecue.has_tp == true`**, insertion dynamique des **3 items `ITER-TP-01..03`**.
-   - **Volet B (Semestriel)** : 14 items fermés + 2 champs ouverts sur l'organisation et les infrastructures du campus Marcory (1 fois par jeton).
-3. Chaque réponse est sauvegardée localement dans `localStorage` pour éviter toute perte sur réseau mobile instable.
-4. La soumission exécute `DB::transaction()` (émargement du jeton, dépôt anonyme, **brûlage définitif si tous les volets ouverts sont soumis**) puis **purge immédiatement `localStorage`**.
+- **`Campagne`** : `brouillon` → `ouverte` autorise les lots `INIT-...` (`<= E`) et `SEC-...` (marge de remplacement `min(15, max(3, ceil(0.20 × E)))`). `ouverte` → `cloturee` (manuelle ou automatique à `date_cloture` `23:59:59`) expire tous les coupons et remplace leurs empreintes `token_hash` par des HMAC aléatoires.
+- **`SyntheseCames`** : `brouillon` → `validee` (PDF scellé `SHA-256`, exclusivement par `direction_iter`) → `remise_entretien` (archive 5 ans, Loi `2013-546`). Vérifiable à tout moment via `verifierIntegrite()`.
+- **Activité `/evaluer`** : saisie code 8 car. ou scan `#code=` (purgé de l'URL), vérification du quota de classe (`<= E`), affichage des badges `Tronc commun L2` / `Filière` **uniquement en Licence 2**, Volet A (+3 items TP si `has_tp`) ou Volet B (1x/coupon), brouillon `localStorage`, soumission transactionnelle CSPRNG + Fisher-Yates et purge immédiate de `localStorage`.
 
 ---
 
-## 7. Passage UML vers le modèle relationnel — MLD SQL des 23 tables Laravel
+## 7. Passage UML vers le modèle relationnel — MLD SQL des 24 tables métier (`25` avec `migrations`)
 
-Conformément aux règles standards de dérivation UML → Relationnel (une classe persistante = une table au pluriel *snake_case* ; une association `1`–`0..*` = clé étrangère côté `0..*` ; une association `0..*`–`0..*` = table pivot dédiée), les **21 modèles Eloquent** et les **2 tables pivots** (`campagne_affectations`, `campagne_classes`) produisent exactement **23 tables SQL** (MySQL 8 / MariaDB / SQLite tests).
+Les **22 modèles Eloquent** et les **2 tables pivots** (`campagne_classes`, `campagne_affectations`) correspondent exactement aux **24 tables métier** créées par les migrations `2026_01_01_000001` à `2026_01_01_000008` (**`25` tables physiques** dans `information_schema.tables` avec `migrations`, vérifiées automatiquement par la CI GitHub Actions).
 
-### 7.1. Package Académique ITER (`9 tables` — zéro table `etudiants`)
+### 7.1. Package Académique ITER (`9` tables — zéro table `etudiants`)
 
-| Table SQL (`Model`) | Colonnes clés, types SQL & contraintes (`PK`, `FK`, `UQ`, `NULL`) | Index & notes de mapping CSV 2026–2027 |
+| Table SQL (`Model`) | Colonnes clés, types SQL & contraintes (`PK`, `FK`, `UQ`, `NULL`) | Index & règles métier |
 | :--- | :--- | :--- |
-| **`departements`** (`Departement`) | `id` BIGINT `PK`, `code` VARCHAR(16) `UQ`, `intitule` VARCHAR(150), `directeur_nom` VARCHAR(120), `directeur_titre` VARCHAR(150), `timestamps` | Seed initial : `ITER` (*M. GNENESSIO ROBERT*) + 5 autres départements UTT-LOKO. |
-| **`annees_academiques`** (`AnneeAcademique`) | `id` BIGINT `PK`, `libelle` VARCHAR(15) `UQ`, `date_debut` DATE, `date_fin` DATE, `is_courante` BOOLEAN DEFAULT `false`, `timestamps` | Valeur active : `2026-2027` (`19/10/2026` – `20/02/2027` pour S1/S3/S5). |
-| **`filieres`** (`Filiere`) | `id` BIGINT `PK`, `departement_id` BIGINT `FK`→`departements`, `code` VARCHAR(12) `UQ`, `intitule` VARCHAR(150), `niveau_entree` ENUM(`L1`,`L2`), `responsable_user_id` BIGINT `FK NULL`→`users`, `timestamps` | 4 codes ITER : `TC_L1`, `I`, `IMT`, `EEA` (aucune filière `GE` en L3). |
-| **`classes`** (`Classe`) | `id` BIGINT `PK`, `annee_academique_id` BIGINT `FK`→`annees_academiques`, `filiere_id` BIGINT `FK`→`filieres`, `code` VARCHAR(20), `intitule` VARCHAR(150), `niveau` ENUM(`L1`,`L2`,`L3`), `timestamps` | `UQ(annee_academique_id, code)`. 9 classes : `L1-G1..G3`, `L2-INFO/IMT/EEA`, `L3-INFO/IMT/EEA`. **Sans colonne `effectif_inscrit`** (porté par `campagne_classes`). |
-| **`salles`** (`Salle`) | `id` BIGINT `PK`, `code` VARCHAR(24) `UQ`, `intitule` VARCHAR(120), `batiment_ou_zone` VARCHAR(120), `capacite` SMALLINT UNSIGNED `NULL`, `timestamps` | 19 salles réelles issues de `4_classes_et_salles_iter.csv` (`SALLE 9`, `SALLE B1..B20` hors B9/B11). |
-| **`ues`** (`Ue`) | `id` BIGINT `PK`, `filiere_id` BIGINT `FK`→`filieres`, `code` VARCHAR(10) `UQ`, `intitule` VARCHAR(180), `niveau` ENUM(`L1`,`L2`,`L3`), `semestre` ENUM(`S1`,`S2`,`S3`,`S4`,`S5`,`S6`), `credits_cect` TINYINT UNSIGNED `NULL`, `timestamps` | 38 UE (`STxxSU`, 6 caractères). Index `(niveau, semestre, filiere_id)`. |
-| **`ecues`** (`Ecue`) | `id` BIGINT `PK`, `ue_id` BIGINT `FK`→`ues` (`ON DELETE CASCADE`), `code` VARCHAR(12) `UQ`, `intitule` VARCHAR(180), `vh_cm` SMALLINT UNSIGNED DEFAULT `0`, `vh_td` SMALLINT UNSIGNED DEFAULT `0`, `vh_tp` SMALLINT UNSIGNED DEFAULT `0`, `credits_cect` TINYINT UNSIGNED `NULL`, `has_tp` BOOLEAN DEFAULT `false`, `source_donnee` VARCHAR(60) `NULL`, `timestamps` | 63 ECUE (`STxxSUE`, 7 caractères ; 29 avec `has_tp = true`). |
-| **`enseignants`** (`Enseignant`) | `id` BIGINT `PK`, `matricule_interne` VARCHAR(24) `UQ`, `civilite` VARCHAR(10) DEFAULT `M.`, `nom` VARCHAR(100), `prenoms` VARCHAR(120) `NULL`, `nom_affiche_edt` VARCHAR(160), `statut` ENUM(`permanent`,`vacataire`,`associe`), `grade_cames` VARCHAR(40) `NULL`, `cts_cames` VARCHAR(40) `NULL`, `fonction_actuelle` VARCHAR(180) `NULL`, `timestamps` | 22 enseignants (`ENS-001..ENS-022`). `prenoms` nullable (18/22 sans prénom sur EDT). Aucun login (`Q19`). |
-| **`affectations`** (`Affectation`) | `id` BIGINT `PK`, `annee_academique_id` BIGINT `FK`→`annees_academiques`, `classe_id` BIGINT `FK`→`classes`, `filiere_id` BIGINT `FK`→`filieres`, `ecue_id` BIGINT `FK`→`ecues`, `enseignant_id` BIGINT `FK NULL`→`enseignants`, `salle_id` BIGINT `FK NULL`→`salles`, `semestre` ENUM(`S1`,`S2`,`S3`,`S4`,`S5`,`S6`), `creneau_edt` VARCHAR(120) `NULL`, `contexte_notes` TEXT `NULL`, `timestamps` | `UQ(annee_academique_id, classe_id, ecue_id, semestre)`. Supporte `STIM511` (`enseignant_id = NULL`, ligne 91 CSV). |
+| **`departements`** (`Departement`) | `id` BIGINT `PK`, `code` VARCHAR(16) `UQ`, `intitule` VARCHAR(150), `directeur_nom` VARCHAR(120), `directeur_titre` VARCHAR(150), `is_active` BOOLEAN, `timestamps` | Seed initial : `ITER` actif (*M. GNENESSIO ROBERT*) + 5 autres départements UTT-LOKO. |
+| **`annees_academiques`** (`AnneeAcademique`) | `id` BIGINT `PK`, `libelle` VARCHAR(15) `UQ`, `date_debut` DATE, `date_fin` DATE, `is_courante` BOOLEAN, `timestamps` | Année active : `2026-2027` (`19/10/2026` – `31/07/2027`). |
+| **`filieres`** (`Filiere`) | `id` BIGINT `PK`, `departement_id` `FK`, `code` VARCHAR(12) `UQ`, `intitule` VARCHAR(150), `niveau_entree` VARCHAR(4), `responsable_user_id` `FK NULL`→`users`, `timestamps` | **5 codes** : `TC_L1`, **`TC` (*Tronc Commun Licence 2*)**, `I`, `IMT`, `EEA`. |
+| **`classes`** (`Classe`) | `id` BIGINT `PK`, `annee_academique_id` `FK`, `filiere_id` `FK`, `code` VARCHAR(20), `intitule` VARCHAR(150), `niveau` VARCHAR(4), `batiment_ou_zone` VARCHAR(120) `NULL`, `timestamps` | `UQ(annee_academique_id, code)`. 9 classes : `L1-G1..G3` (`TC_L1`), `L2-INFO/IMT/EEA`, `L3-INFO/IMT/EEA`. |
+| **`salles`** (`Salle`) | `id` BIGINT `PK`, `code` VARCHAR(24) `UQ`, `intitule` VARCHAR(120), `batiment_ou_zone` VARCHAR(120) `NULL`, `capacite` SMALLINT UNSIGNED `NULL`, `timestamps` | 19 salles réelles du campus Marcory Zone 4C (`SALLE 9`, `SALLE B1..B20` hors B9/B11). |
+| **`ues`** (`Ue`) | `id` BIGINT `PK`, `filiere_id` `FK`, **`filieres_cibles` JSON `NULL`**, `code` VARCHAR(10) `UQ`, `intitule` VARCHAR(180), `niveau` VARCHAR(4), `semestre` VARCHAR(4), `credits_cect` TINYINT UNSIGNED `NULL`, `timestamps` | 38 UE. En L3 : zéro `TC`/`TC_L1` (`STIT51/52/STLA57` = `["I","IMT","EEA"]`, `STCU58` = `["IMT","EEA"]`). |
+| **`ecues`** (`Ecue`) | `id` BIGINT `PK`, `ue_id` `FK` (`CASCADE`), `code` VARCHAR(12) `UQ`, `intitule` VARCHAR(180), `vh_cm`/`vh_td`/`vh_tp` SMALLINT, `credits_cect` TINYINT `NULL`, `has_tp` BOOLEAN, `source_donnee` VARCHAR(60) `NULL`, `timestamps` | 63 ECUE (29 avec `has_tp = true`). |
+| **`enseignants`** (`Enseignant`) | `id` BIGINT `PK`, `matricule_interne` VARCHAR(24) `UQ`, `civilite` VARCHAR(10), `nom` VARCHAR(100), `prenoms` VARCHAR(120) `NULL`, `nom_affiche_edt` VARCHAR(160), `statut` VARCHAR(20), `grade_cames` VARCHAR(40) `NULL`, `cts_cames` VARCHAR(40) `NULL`, `fonction_actuelle` VARCHAR(180) `NULL`, `timestamps` | 22 enseignants. Zéro compte de connexion (`Q19`). |
+| **`affectations`** (`Affectation`) | `id` BIGINT `PK`, `annee_academique_id` `FK`, `classe_id` `FK`, `filiere_id` `FK`, `ecue_id` `FK`, `enseignant_id` `FK NULL`, `salle_id` `FK NULL`, `semestre` VARCHAR(4), `creneau_edt` VARCHAR(120) `NULL`, `contexte_notes` TEXT `NULL`, `timestamps` | `UQ(annee_academique_id, classe_id, ecue_id, semestre)`. **108 lignes** seedées (dont `STIM511` sans enseignant). `filiere_id` = filière de la classe. |
 
-### 7.2. Package Campagnes & Jetons Jetables (`3 tables + 2 pivots`)
+### 7.2. Package Campagnes & Jetons Jetables (`3` tables + `2` pivots = `5` tables)
 
-| Table SQL (`Model`) | Colonnes clés, types SQL & contraintes (`PK`, `FK`, `UQ`, `NULL`) | Index & contraintes d'intégrité |
+| Table SQL (`Model`) | Colonnes clés, types SQL & contraintes | Index & sécurité |
 | :--- | :--- | :--- |
-| **`campagnes`** (`Campagne`) | `id` BIGINT `PK`, `annee_academique_id` BIGINT `FK`→`annees_academiques`, `departement_id` BIGINT `FK`→`departements`, `titre` VARCHAR(180), `semestre` ENUM(`S1`,`S2`,`S3`,`S4`,`S5`,`S6`), `cible_enseignants` ENUM(`tous`,`permanents_uniquement`) DEFAULT `permanents_uniquement`, `inclure_volet_semestriel` BOOLEAN DEFAULT `true`, `statut` ENUM(`brouillon`,`ouverte`,`cloturee`) DEFAULT `brouillon`, `date_ouverture` DATETIME `NULL`, `date_cloture` DATETIME `NULL`, `seuil_k_anonymat` TINYINT UNSIGNED DEFAULT `5`, `seuil_alerte_participation` TINYINT UNSIGNED DEFAULT `35`, `plafond_echantillon_cames` TINYINT UNSIGNED DEFAULT `50`, `timestamps` | Défaut conforme `Q27` (permanents) et `Q4` (campagnes à la demande). |
-| **`campagne_classes`** *(Pivot `N:M`)* | `campagne_id` BIGINT `FK`→`campagnes` (`ON DELETE CASCADE`), `classe_id` BIGINT `FK`→`classes` (`ON DELETE CASCADE`), `effectif_attendu` INT UNSIGNED | `PK(campagne_id, classe_id)`. Saisi manuellement à chaque campagne : fixe le dénominateur $E$ et le nombre de jetons générés pour la classe. |
-| **`campagne_affectations`** *(Pivot `N:M`)* | `campagne_id` BIGINT `FK`→`campagnes` (`ON DELETE CASCADE`), `affectation_id` BIGINT `FK`→`affectations` (`ON DELETE CASCADE`) | Clé primaire composite `PK(campagne_id, affectation_id)`. |
-| **`jetons_evaluation`** (`JetonEvaluation`) | `id` BIGINT `PK`, `token_hash` CHAR(64) `UQ`, `campagne_id` BIGINT `FK`→`campagnes` (`ON DELETE CASCADE`), `classe_id` BIGINT `FK`→`classes`, `is_epuise` BOOLEAN DEFAULT `false`, `epuise_date` DATE `NULL`, `created_date` DATE | Seul le SHA-256 du code à 8 caractères est stocké. **Zéro nom, zéro matricule, zéro FK** vers l'urne anonyme. |
-| **`emargements_jeton`** (`EmargementJeton`) | `id` BIGINT `PK`, `jeton_id` BIGINT `FK`→`jetons_evaluation` (`ON DELETE CASCADE`), `campagne_id` BIGINT `FK`→`campagnes`, `type_volet` ENUM(`ecue`,`semestriel`), `affectation_id` BIGINT `FK NULL`→`affectations`, `emarge_date` DATE | `UQ(jeton_id, type_volet, affectation_id)`. **Aucune FK** vers `soumissions_anonymes`. Date tronquée (`DATE`) sans heure. *(Protéger `affectation_id IS NULL` en Volet B via index fonctionnel `COALESCE(affectation_id, 0)`.)* |
+| **`campagnes`** (`Campagne`) | `id` BIGINT `PK`, `annee_academique_id` `FK`, `departement_id` `FK`, `titre` VARCHAR(180), `semestre` VARCHAR(4), `cible_enseignants` VARCHAR(30), `inclure_volet_semestriel` BOOLEAN, `statut` VARCHAR(20), `date_ouverture` DATETIME `NULL`, `date_cloture` DATETIME `NULL`, `seuil_k_anonymat` TINYINT (5), `seuil_alerte_participation_pct` TINYINT (35), `plafond_echantillon_cames` TINYINT (50), `timestamps` | Clôture manuelle ou automatique à `date_cloture` (`23:59:59`). |
+| **`campagne_classes`** *(Pivot `N:M`)* | `campagne_id` `FK` (`CASCADE`), `classe_id` `FK` (`CASCADE`), `effectif_attendu` INT UNSIGNED | `PK(campagne_id, classe_id)`. Fixe le plafond d'urne `E` et le calcul de marge secours. |
+| **`campagne_affectations`** *(Pivot `N:M`)* | `campagne_id` `FK` (`CASCADE`), `affectation_id` `FK` (`CASCADE`) | `PK(campagne_id, affectation_id)`. |
+| **`jetons_evaluation`** (`JetonEvaluation`) | `id` BIGINT `PK`, `token_hash` CHAR(64) `UQ`, **`is_hmac_peppered` BOOLEAN**, `campagne_id` `FK`, `classe_id` `FK`, `lot_reference` VARCHAR(40) `NULL`, `is_epuise` BOOLEAN, `epuise_date` DATE `NULL`, `created_date` DATE | Empreinte **HMAC-SHA256 poivrée via HKDF** (`UTT_TOKEN_HMAC_PEPPER`), brouillée à la clôture. |
+| **`emargements_jeton`** (`EmargementJeton`) | **`id` BIGINT `PK` (CSPRNG 53 bits, sans `AUTO_INCREMENT`)**, `jeton_id` `FK`, `campagne_id` `FK`, `type_volet` VARCHAR(16), `affectation_id` `FK NULL`, `emarge_date` DATE | Index unique NULL-safe `emargements_jeton_volet_uq` (`COALESCE(affectation_id, 0)`). **Zéro FK vers l'urne.** |
 
-### 7.3. Package Urne Anonyme ARTCI (`3 tables` — Zéro FK identité)
+### 7.3. Package Urne Anonyme ARTCI (`3` tables)
 
-| Table SQL (`Model`) | Colonnes clés, types SQL & contraintes (`PK`, `FK`, `UQ`, `NULL`) | Index & règles de confidentialité |
+| Table SQL (`Model`) | Colonnes clés, types SQL & contraintes | Index & confidentialité |
 | :--- | :--- | :--- |
-| **`questions`** (`Question`) | `id` BIGINT `PK`, `code` VARCHAR(24) `UQ`, `volet` ENUM(`ecue_cames`,`ecue_iter`,`ecue_tp`,`org`,`infra`), `libelle` TEXT, `type_reponse` ENUM(`likert_4_na`,`texte_ouvert`), `inclure_fiche_synthese_cames` BOOLEAN DEFAULT `false`, `requiert_tp` BOOLEAN DEFAULT `false`, `ordre_affichage` SMALLINT UNSIGNED, `is_active` BOOLEAN DEFAULT `true`, `timestamps` | 50 critères initiaux. `CAMES-04` a `inclure_fiche_synthese_cames = false` (25 lignes PDF CAMES / 26 CIAQ). |
-| **`soumissions_anonymes`** (`SoumissionAnonyme`) | `id` BIGINT `PK`, `uuid` CHAR(36) `UQ`, `campagne_id` BIGINT `FK`→`campagnes`, `type_volet` ENUM(`ecue`,`semestriel`), `affectation_id` BIGINT `FK NULL`→`affectations`, `classe_id` BIGINT `FK`→`classes`, `filiere_id` BIGINT `FK`→`filieres`, `submitted_date` DATE, `suspect_uniforme` BOOLEAN DEFAULT `false` | **Zéro `jeton_id`, zéro IP, zéro `created_at` horodaté à la seconde.** Index `(campagne_id, affectation_id, type_volet)`. |
-| **`reponses_details`** (`ReponseDetail`) | `id` BIGINT `PK`, `soumission_id` BIGINT `FK`→`soumissions_anonymes` (`ON DELETE CASCADE`), `question_id` BIGINT `FK`→`questions`, `valeur_numerique` TINYINT UNSIGNED `NULL`, `valeur_texte` TEXT `NULL`, `masquer_impression` BOOLEAN DEFAULT `false` | `UQ(soumission_id, question_id)`. `CHECK (valeur_numerique BETWEEN 1 AND 4 OR valeur_numerique IS NULL)`. |
+| **`questions`** (`Question`) | `id` BIGINT `PK`, `code` VARCHAR(24) `UQ`, `volet` VARCHAR(24), `rubrique_cames` VARCHAR(80) `NULL`, `libelle` TEXT, `type_reponse` VARCHAR(20), `inclure_fiche_synthese_cames` BOOLEAN, `requiert_tp` BOOLEAN, `ordre_affichage` SMALLINT, `is_active` BOOLEAN, `timestamps` | **50 questions** (`CAMES-04` exclu du PDF CAMES = 25 lignes). |
+| **`soumissions_anonymes`** (`SoumissionAnonyme`) | **`id` BIGINT `PK` (CSPRNG 53 bits, sans `AUTO_INCREMENT`)**, `uuid` CHAR(36) `UQ`, `campagne_id` `FK`, `type_volet` VARCHAR(16), `affectation_id` `FK NULL`, `classe_id` `FK`, `filiere_id` `FK`, `submitted_date` DATE, `suspect_uniforme` BOOLEAN | Index `(campagne_id, classe_id, type_volet)` pour le contrôle de quota `<= E`. **Zéro `jeton_id`, zéro IP.** |
+| **`reponses_details`** (`ReponseDetail`) | **`id` BIGINT `PK` (CSPRNG 53 bits, sans `AUTO_INCREMENT`)**, `soumission_id` `FK` (`CASCADE UPDATE/DELETE`), `question_id` `FK`, `valeur_numerique` TINYINT `NULL`, `valeur_texte` TEXT `NULL`, `masquer_impression` BOOLEAN | `UQ(soumission_id, question_id)`. Insertion dans un ordre mélangé **Fisher-Yates**. |
 
-### 7.4. Package Gouvernance RBAC, Fiches de Séquence, Conformité CAMES, PDCA & Audit (`6 tables`)
+### 7.4. Package Gouvernance RBAC, Fiches & Séances, CAMES, PDCA & Audit (`7` tables)
 
-| Table SQL (`Model`) | Colonnes clés, types SQL & contraintes (`PK`, `FK`, `UQ`, `NULL`) | Index & règles réglementaires |
+| Table SQL (`Model`) | Colonnes clés, types SQL & contraintes | Index & règles |
 | :--- | :--- | :--- |
-| **`users`** (`User`) | `id` BIGINT `PK`, `username` VARCHAR(60) `UQ`, `email` VARCHAR(150) `UQ NULL`, `password` VARCHAR(255), `nom_complet` VARCHAR(150), `role` ENUM(`admin_scolarite`,`direction_iter`,`evaluateur_responsable`,`ciaq`), `filiere_id` BIGINT `FK NULL`→`filieres`, `enseignant_lie_id` BIGINT `FK NULL`→`enseignants`, `is_actif` BOOLEAN DEFAULT `true`, `remember_token` VARCHAR(100) `NULL`, `timestamps` | 4 rôles back-office uniquement. `enseignant_lie_id` bloque l'auto-évaluation. |
-| **`designations_evaluateurs`** (`DesignationEvaluateur`) | `id` BIGINT `PK`, `user_id` BIGINT `FK`→`users`, `departement_id` BIGINT `FK`→`departements`, `annee_academique_id` BIGINT `FK`→`annees_academiques`, `reference_lettre` VARCHAR(80), `date_signature_lettre` DATE, `autorite_signataire` VARCHAR(150), `fichier_lettre_path` VARCHAR(255) `NULL`, `timestamps` | Note CAMES `139.2025` : preuve d'antériorité obligatoire (`date_signature_lettre < date_fiche_synthese`). |
-| **`fiches_sequences`** (`FicheSequence`) *(Cadrage M. CAMARA)* | `id` BIGINT `PK`, `affectation_id` BIGINT `FK UQ`→`affectations`, `statut_depot` ENUM(`non_deposee`,`deposee_retard`,`deposee_a_temps`) DEFAULT `non_deposee`, `date_depot` DATE `NULL`, `qualite_remplissage` ENUM(`incomplet`,`partiel`,`complet`) `NULL`, `vh_prevu_total` SMALLINT UNSIGNED DEFAULT `0`, `vh_realise_total` SMALLINT UNSIGNED DEFAULT `0`, `couverture_notions` ENUM(`non`,`partielle`,`complete`) `NULL`, `scan_fiche_path` VARCHAR(255) `NULL`, `observations_direction` TEXT `NULL`, `controle_par_user_id` BIGINT `FK NULL`→`users`, `date_controle` DATE `NULL`, `timestamps` | Contrôle administratif **Direction ITER / RF** des fiches déposées en fin d'enseignement (sans login enseignant `Q19`). Relation `1`–`0..1` avec `affectations`. |
-| **`syntheses_cames`** (`SyntheseCames`) | `id` BIGINT `PK`, `campagne_id` BIGINT `FK`→`campagnes`, `affectation_id` BIGINT `FK`→`affectations`, `designation_evaluateur_id` BIGINT `FK`→`designations_evaluateurs`, `evaluateur_pedagogique_nom` VARCHAR(150), `effectif_echantillon_retenu` SMALLINT UNSIGNED, `graine_echantillonnage` VARCHAR(64) `NULL`, `encadre_forts` TEXT, `encadre_ameliorer` TEXT, `encadre_remarques` TEXT, `code_ethique_cames_accepte` BOOLEAN DEFAULT `false`, `date_fiche_synthese` DATE, `statut` ENUM(`brouillon`,`validee`,`remise_entretien`) DEFAULT `brouillon`, `pdf_path` VARCHAR(255) `NULL`, `pdf_sha256` CHAR(64) `NULL`, `date_remise_entretien` DATE `NULL`, `timestamps` | `UQ(campagne_id, affectation_id)`. `CHECK (effectif_echantillon_retenu <= 50)`. Archivage PDF 5 ans (`Q18`, Loi `2013-546`). |
-| **`plans_actions_pdca`** (`PlanActionPdca`) | `id` BIGINT `PK`, `campagne_id` BIGINT `FK`→`campagnes`, `filiere_id` BIGINT `FK NULL`→`filieres`, `affectation_id` BIGINT `FK NULL`→`affectations`, `salle_id` BIGINT `FK NULL`→`salles`, `axe_concerne` ENUM(`pedagogie`,`tp`,`organisation`,`infrastructure`,`supports`), `constat` TEXT, `action_decidee` TEXT, `responsable_user_id` BIGINT `FK NULL`→`users`, `echeance` DATE `NULL`, `statut` ENUM(`planifie`,`en_cours`,`realise`) DEFAULT `planifie`, `timestamps` | Preuve DGQE `C.1.4.6.5`. `salle_id` relie directement une action matérielle aux 19 salles réelles du campus Marcory. |
-| **`audit_logs`** (`AuditLog`) | `id` BIGINT `PK`, `user_id` BIGINT `FK NULL`→`users`, `action` VARCHAR(80), `cible_type` VARCHAR(80) `NULL`, `cible_id` BIGINT `NULL`, `details_json` JSON `NULL`, `ip_admin` VARCHAR(45) `NULL`, `created_at` TIMESTAMP | Art. 41 Loi `2013-450`. Index `(action, created_at)`. **Jamais alimentée par les routes `/evaluer/*`.** |
+| **`users`** (`User`) | `id` BIGINT `PK`, `username` VARCHAR(60) `UQ`, `email` VARCHAR(150) `UQ NULL`, `password` VARCHAR(255), `nom_complet` VARCHAR(150), `role` VARCHAR(32), `fonction_qualite` VARCHAR(150) `NULL`, `filiere_id` `FK NULL`, `enseignant_lie_id` `FK NULL`, `is_actif` BOOLEAN, `remember_token`, `timestamps` | **2 comptes seedés** : `direction.iter` (`direction_iter`) et `rf.iter` (`evaluateur_responsable`). |
+| **`designations_evaluateurs`** (`DesignationEvaluateur`) | `id` BIGINT `PK`, `user_id` `FK`, `departement_id` `FK`, `annee_academique_id` `FK`, `reference_lettre` VARCHAR(80), `date_signature_lettre` DATE, `autorite_signataire` VARCHAR(150), `fichier_lettre_path` VARCHAR(255) `NULL`, `timestamps` | Note CAMES `139.2025` : preuve d'antériorité et scan privé. |
+| **`fiches_sequences`** (`FicheSequence`) | `id` BIGINT `PK`, `affectation_id` `FK UQ` (`CASCADE`), `statut_depot` VARCHAR(24), `date_depot` DATE `NULL`, `qualite_remplissage` VARCHAR(20) `NULL`, `vh_prevu_total` SMALLINT, `vh_realise_total` SMALLINT, `couverture_notions` VARCHAR(20) `NULL`, `scan_fiche_path` VARCHAR(255) `NULL`, `observations_direction` TEXT `NULL`, `controle_par_user_id` `FK NULL`, `date_controle` DATE `NULL`, `timestamps` | Synthèse administrative (`1`–`0..1` par `Affectation`), cumul auto depuis `seances_sequences`. |
+| **`seances_sequences`** (`SeanceSequence`) *(22e modèle)* | `id` BIGINT `PK`, `affectation_id` `FK` (`CASCADE`), `date_seance` DATE, `heure_debut` VARCHAR(5), `heure_fin` VARCHAR(5), `plage_horaire` VARCHAR(40), `duree_minutes` SMALLINT (`CHECK 15..720`), `intervenant_nom_complet` VARCHAR(150), `est_signee` BOOLEAN, `contenu` TEXT, `evenement_perturbateur` TEXT `NULL`, `scan_seance_path` VARCHAR(255) `NULL`, `saisi_par_user_id` `FK NULL`, `timestamps` | Détail séance par séance de la vraie *Fiche de Séquence UTT-LOKO*. Index `(affectation_id, date_seance)`. |
+| **`syntheses_cames`** (`SyntheseCames`) | `id` BIGINT `PK`, `campagne_id` `FK`, `affectation_id` `FK`, `designation_evaluateur_id` `FK`, `evaluateur_pedagogique_nom` VARCHAR(150), `effectif_echantillon_retenu` SMALLINT (`CHECK <= 50`), `graine_echantillonnage` VARCHAR(64) `NULL`, `encadre_forts`/`ameliorer`/`remarques` TEXT, `code_ethique_cames_accepte` BOOLEAN, `date_fiche_synthese` DATE, `statut` VARCHAR(24), `pdf_path` VARCHAR(255) `NULL`, `pdf_sha256` CHAR(64) `NULL`, `date_remise_entretien` DATE `NULL`, `timestamps` | `UQ(campagne_id, affectation_id)`. Empreinte `SHA-256` vérifiable par `hash_equals`. |
+| **`plans_actions_pdca`** (`PlanActionPdca`) | `id` BIGINT `PK`, `campagne_id` `FK`, `filiere_id` `FK NULL`, `affectation_id` `FK NULL`, `salle_id` `FK NULL`, `axe_concerne` VARCHAR(24), `constat` TEXT, `action_decidee` TEXT, `responsable_user_id` `FK NULL`, `echeance` DATE `NULL`, `statut` VARCHAR(20), `timestamps` | Preuve DGQE `C.1.4.6.5`. Suivi interne Direction ITER & Resp. Filière. |
+| **`audit_logs`** (`AuditLog`) | `id` BIGINT `PK`, `user_id` `FK NULL`, `action` VARCHAR(80), `cible_type` VARCHAR(80) `NULL`, `cible_id` BIGINT `NULL`, `details_json` JSON `NULL`, `ip_admin` VARCHAR(45) `NULL`, `created_at` TIMESTAMP | Art. 41 Loi `2013-450`. Export CSV protégé `CWE-1236`. Jamais alimentée par `/evaluer/*`. |
 
----
+### 7.5. Chaîne des 8 migrations Laravel (`database/migrations/`)
 
-### 7.5. Ordre recommandé des migrations Laravel (`database/migrations/`)
-
-1. **Lot 1 — Fondations & Gouvernance de base :** `departements`, `annees_academiques`, `users` *(sans FK `filiere_id`/`enseignant_lie_id`, ajoutées après)*, `filieres`, `classes`, `salles`.
-2. **Lot 2 — Maquettes & Acteurs pédagogiques :** `ues`, `ecues`, `enseignants`, `affectations` + ajout des FK `users.filiere_id` et `users.enseignant_lie_id`.
-3. **Lot 3 — Campagnes & Jetons Jetables :** `campagnes`, `campagne_classes`, `campagne_affectations`, `jetons_evaluation`, `emargements_jeton`.
-4. **Lot 4 — Urne Anonyme ARTCI :** `questions`, `soumissions_anonymes`, `reponses_details`.
-5. **Lot 5 — Fiches de Séquence, Conformité CAMES, PDCA & Audit :** `designations_evaluateurs`, `fiches_sequences`, `syntheses_cames`, `plans_actions_pdca`, `audit_logs`.
-
-> **Validation des index uniques avec `NULL` (SQLite / MySQL 8) :** Sur `emargements_jeton`, l'unicité du **Volet B** (`affectation_id IS NULL`) doit être protégée côté SGBD par un index unique sur expression (ex. `COALESCE(affectation_id, 0)`) en complément de la vérification transactionnelle dans `AnonymizationVoteService`, car SQL considère deux valeurs `NULL` comme distinctes dans un index `UNIQUE` standard.
+1. **`000001`** — `departements`, `annees_academiques`, `users`, `filieres`, `classes`, `salles`.
+2. **`000002`** — `ues`, `ecues`, `enseignants`, `affectations` + FK différées sur `users`.
+3. **`000003`** — `campagnes`, `campagne_classes`, `campagne_affectations`, `jetons_evaluation`, `emargements_jeton`.
+4. **`000004`** — `questions`, `soumissions_anonymes`, `reponses_details`.
+5. **`000005`** — `designations_evaluateurs`, `fiches_sequences`, `syntheses_cames`, `plans_actions_pdca`, `audit_logs`.
+6. **`000006`** — **`seances_sequences`** (contrainte `CHECK duree_minutes 15..720`).
+7. **`000007`** — Durcissement ARTCI (`jetons_evaluation.is_hmac_peppered`, index quota `soumissions_camp_classe_volet_idx`, suppression `AUTO_INCREMENT` pour PK 53 bits CSPRNG).
+8. **`000008`** — Règle `L1` / `L2` / `L3` (`ues.filieres_cibles` JSON, renommage `TC` en *Tronc Commun Licence 2 (ITER)*, bascule idempotente des UE `L3` hors `TC`/`TC_L1`).

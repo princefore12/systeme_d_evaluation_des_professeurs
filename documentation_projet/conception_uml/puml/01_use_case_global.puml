@@ -4,73 +4,74 @@ skinparam packageStyle rectangle
 skinparam shadowing false
 skinparam actorStyle awesome
 
-title Diagramme de Cas d'Utilisation Global — UTT-LOKO / Département ITER (Cadrage M. CAMARA)
+title Diagramme de Cas d'Utilisation Global — UTT-LOKO / ITER (Laravel 13 · 2 comptes RBAC)
 
-actor "Directeur ITER\n(direction_iter)\nM. GNENESSIO ROBERT" as Directeur #FDF2F2;line:7F1D1D
-actor "Évaluateur Désigné\n/ Resp. Filière (I, IMT, EEA)" as Evaluateur #FDF2F2;line:7F1D1D
-actor "CIAQ (RIAQ)\n(ciaq)" as CIAQ #F1F5F9;line:1E293B
-actor "Admin Scolarité\n(admin_scolarite)" as Admin #EFF6FF;line:1D4ED8
-actor "Étudiant Répondant\n(Jeton jetable / QR)\nSans compte" as Etudiant #F0FDF4;line:166534
+actor "Directeur ITER\n(direction.iter)\nM. GNENESSIO ROBERT" as Directeur #FDF2F2;line:7F1D1D
+actor "Resp. de Filière ITER\n(rf.iter)\nTC_L1, TC L2, I, IMT, EEA" as RF #EFF6FF;line:1D4ED8
+actor "Étudiant Répondant\n(Coupon 8 car. / QR)\nSans compte ni matricule" as Etudiant #F0FDF4;line:166534
 
-rectangle "Système Web d'Évaluation des Enseignements — UTT-LOKO (ITER)" {
-  package "1. Pilotage Direction ITER, Fiches de Séquence, CAMES & CIAQ" {
-    usecase "UC1 : Gérer campagnes & effectifs\nattendus (Q4 · Permanents Q27)" as UC1
-    usecase "UC2 : Contrôler fiches de séquence\ndéposées (champs, notions, heures)" as UC2
-    usecase "UC3 : Enregistrer lettre de désignation\n(Note CAMES 139.2025)" as UC3
-    usecase "UC4 : Consulter résultats croisés\n(retours cours & fiche séquence)" as UC4
-    usecase "UC4a : Appliquer k-anonymat\n(N >= 5) & plafond N <= 50" as UC4a
-    usecase "UC5 : Générer PDF Fiche Synthèse\nCAMES (remise entretien Q18)" as UC5
-    usecase "UC5a : Vérifier 5 garde-fous CAMES\n& sceller SHA-256" as UC5a
-    usecase "UC6 : Suivre participation\nen temps réel (seuil 35 %)" as UC6
-    usecase "UC7 : Rédiger les 3 encadrés\n& engagement éthique CAMES" as UC7
-    usecase "UC8 : Piloter plans d'action PDCA\n(Preuve DGQE C.1.4.6.5)" as UC8
-    usecase "UC9 : Exporter Rapport Filière CIAQ\n(PDF) & Excel anonymisé" as UC9
+rectangle "Système Web d'Évaluation des Enseignements — UTT-LOKO / ITER (Laravel 13)" {
+  package "1. Prérogatives exclusives Directeur ITER (direction_iter)" {
+    usecase "UC3 : Lettres de désignation\n(Note CAMES 139.2025 + scan)" as UC3
+    usecase "UC5 : Sceller PDF Fiche Synthèse\nCAMES & remise entretien (Q18)" as UC5
+    usecase "UC5a : Vérifier 5 garde-fous CAMES\n& empreinte SHA-256" as UC5a
+    usecase "UC13 : Journal audit_logs & export\nCSV protégé CWE-1236 (Art. 41)" as UC13
   }
 
-  package "2. Administration Scolarité (Référentiel 2026-2027, Q8 & Jetons)" {
-    usecase "UC10 : Gérer le référentiel ITER\n(Classes, Salles, UE/ECUE, Profs)" as UC10
-    usecase "UC11 : Importer les 4 CSV / Excel\nScolarité (Q8 — sans étudiants)" as UC11
-    usecase "UC12 : Générer & imprimer coupons\nPDF/QR de jetons jetables" as UC12
-    usecase "UC13 : Consulter journal technique\naudit_logs (Art. 41)" as UC13
+  package "2. Pilotage opérationnel partagé (direction_iter & rf.iter · L1 à L3)" {
+    usecase "UC1 : Campagnes, date de fin\n& effectifs attendus (Q4 · Q27)" as UC1
+    usecase "UC2 : Fiches de séquence séance\npar séance, scans privés & PDF" as UC2
+    usecase "UC4 : Résultats croisés\n(retours cours & fiches séq.)" as UC4
+    usecase "UC4a : k-anonymat (N >= 5)\n& plafond CAMES (N <= 50)" as UC4a
+    usecase "UC6 : Suivre participation (< 35 %)" as UC6
+    usecase "UC7 : Brouillons 3 encadrés CAMES\n& vérificateur SHA-256" as UC7
+    usecase "UC8 : Plans d'action PDCA (C.1.4.6.5)" as UC8
+    usecase "UC9 : Rapport consolidé PDF & Excel" as UC9
+    usecase "UC10 : Référentiel ITER\n(L1 TC_L1 · L2 TC+Fil · L3 Fil)" as UC10
+    usecase "UC11 : Importer 4 CSV / Excel (Q8)" as UC11
+    usecase "UC12 : Coupons PDF/QR\n(tirage initial + secours plafonné)" as UC12
   }
 
-  package "3. Collecte Anonyme par Jeton Jetable (/evaluer — Sans compte ni matricule)" {
-    usecase "UC14 : Saisir jeton & évaluer la qualité\nd'un enseignement reçu (Volet A)" as UC14
-    usecase "UC14a : Émarger jeton (ZÉRO FK urne)\n& brûler si épuisé" as UC14a
-    usecase "UC14b : Compléter le bloc TP\n(has_tp == true)" as UC14b
-    usecase "UC15 : Évaluer Org. & Infra.\n(Volet B — 1 fois par jeton)" as UC15
+  package "3. Collecte anonyme par jeton jetable (/evaluer — ARTCI)" {
+    usecase "UC14 : Évaluer enseignement (Volet A)" as UC14
+    usecase "UC14a : Quota <= E, émarg. CSPRNG,\nzéro FK urne & brûlage coupon" as UC14a
+    usecase "UC14b : Compléter bloc TP\n(has_tp == true)" as UC14b
+    usecase "UC15 : Évaluer Org. & Infra. (Volet B)" as UC15
   }
 
-  note bottom of UC5
-    Cadrage M. CAMARA & Q18, Q19 (JAMAIS), Q20 (NON) :
-    On évalue l'ENSEIGNEMENT (jamais la personne de l'enseignant)
-    via 2 regards : retours anonymes + fiches de séquence.
+  note bottom of UC14
+    Zéro login enseignant (Q19 : JAMAIS).
+    L1 : TC_L1 | L2 : TC + filières | L3 : filières uniquement (zéro TC).
   end note
 }
 
+Directeur --> UC3
+Directeur --> UC5
+Directeur --> UC13
 Directeur --> UC1
 Directeur --> UC2
-Directeur --> UC3
 Directeur --> UC4
-Directeur --> UC5
+Directeur --> UC6
+Directeur --> UC7
 Directeur --> UC8
+Directeur --> UC9
+Directeur --> UC10
+Directeur --> UC11
+Directeur --> UC12
+
+RF --> UC1
+RF --> UC2
+RF --> UC4
+RF --> UC6
+RF --> UC7
+RF --> UC8
+RF --> UC9
+RF --> UC10
+RF --> UC11
+RF --> UC12
+
 UC4 ..> UC4a : <<include>>
 UC5 ..> UC5a : <<include>>
-
-Evaluateur --> UC2
-Evaluateur --> UC4
-Evaluateur --> UC6
-Evaluateur --> UC7
-
-CIAQ --> UC4
-CIAQ --> UC8
-CIAQ --> UC9
-
-Admin --> UC10
-Admin --> UC11
-Admin --> UC12
-Admin --> UC13
-Admin ..> UC2 : (saisie dépôt / scan)
 
 Etudiant --> UC14
 Etudiant --> UC15

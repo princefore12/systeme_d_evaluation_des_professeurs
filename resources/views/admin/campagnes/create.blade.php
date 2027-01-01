@@ -250,6 +250,9 @@
                                 <td class="px-2 py-2">
                                     <span class="font-mono font-bold text-primary">{{ $aff->ecue->code }}</span>
                                     <span class="font-medium text-foreground">{{ $aff->ecue->intitule }}</span>
+                                    @if ($aff->classe->niveau === 'L2' && $aff->ecue->ue?->isTroncCommunL2())
+                                        <x-badge variant="warning" class="ml-1">TC L2</x-badge>
+                                    @endif
                                     @if ($aff->ecue->requiertBlocTp())
                                         <x-badge variant="info" class="ml-1">TP</x-badge>
                                     @endif

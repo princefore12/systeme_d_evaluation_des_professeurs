@@ -451,7 +451,7 @@ class AnonymizationVoteService
             ->all();
 
         $affectationsList = $campagne->affectations()
-            ->with(['ecue.ue', 'enseignant', 'salle'])
+            ->with(['ecue.ue.filiere', 'enseignant', 'salle'])
             ->where('affectations.classe_id', $jeton->classe_id)
             ->orderBy('affectations.id')
             ->get()

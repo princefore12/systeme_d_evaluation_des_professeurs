@@ -34,10 +34,7 @@ class CiaqReportPdfService
             ->orderBy('affectations.ecue_id');
 
         if ($filiere !== null) {
-            $affQuery->where(function ($q) use ($filiere): void {
-                $q->where('affectations.filiere_id', $filiere->id)
-                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $filiere->id));
-            });
+            $affQuery->forFiliereFilter($filiere->id);
         }
 
         $coursStats = [];

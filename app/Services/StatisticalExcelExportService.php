@@ -28,10 +28,7 @@ class StatisticalExcelExportService
             ->orderBy('affectations.classe_id');
 
         if ($filiereId !== null) {
-            $affQuery->where(function ($q) use ($filiereId): void {
-                $q->where('affectations.filiere_id', $filiereId)
-                    ->orWhereHas('classe', fn ($cq) => $cq->where('filiere_id', $filiereId));
-            });
+            $affQuery->forFiliereFilter($filiereId);
         }
 
         $writer = new XlsxWriter;

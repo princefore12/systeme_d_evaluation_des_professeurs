@@ -1,16 +1,17 @@
 @startuml 05_sequence_fiche_synthese_cames
 autonumber
 skinparam shadowing false
-title Séquence — Contrôles Note CAMES 139.2025 & Export PDF Fiche Synthèse (SHA-256)
+title Séquence — Contrôles Note CAMES 139.2025, PDF scellé & Vérification SHA-256
 
-actor "Directeur ITER\n(direction_iter)" as Dir
+actor "Directeur ITER\n(ou rf.iter brouillon)" as Dir
 participant "SyntheseCamesController" as Ctrl
 participant "CamesComplianceValidator" as Val
 participant "StatisticalAggregationService" as Stat
 participant "CamesPdfGeneratorService\n(DomPDF UTF-8)" as Pdf
-database "AuditLog & Storage" as Aud
+database "Storage privé & AuditLog" as Aud
 
-Dir -> Ctrl : POST /syntheses-cames/{id}/export-pdf
+Dir -> Ctrl : PUT /admin/syntheses-cames/{camp}/{aff} (brouillon 3 encadrés)
+Dir -> Ctrl : POST /admin/syntheses-cames/{id}/export-pdf (direction_iter seul)
 Ctrl -> Val : verifierConformite(synthese, affectation, designation)
 
 note over Val
@@ -18,20 +19,21 @@ note over Val
   1. Enseignant permanent
   2. Effectif N >= 5 (k-anonymat)
   3. date_signature_lettre < date_fiche_synthese
-  4. Évaluateur enseignements != pédag. != candidat
+  4. Évaluateur != pédag. != titulaire (anti-auto-évaluation)
   5. 3 encadrés rédigés + Code d'Éthique coché
 end note
 
-alt Un ou plusieurs contrôles échouent
+alt Violation d'un ou plusieurs contrôles
   Val --> Ctrl : ValidationException (motifs précis)
   Ctrl --> Dir : 422 — Génération PDF bloquée
-else Tous les garde-fous CAMES sont valides
+else Tous les garde-fous valides
   Val --> Ctrl : conforme = true
-  Ctrl -> Stat : agregerPourCames(inclure_fiche_synthese_cames=true, plafond=50)
-  note over Stat : Exclut CAMES-04 -> 25 lignes exactes.\nSi N > 50 : tirage reproductible + graine.
-  Stat --> Ctrl : stats 25 lignes (n1..n4, % hors NULL)
+  Ctrl -> Stat : agregerPourCames(plafond <= 50)
+  Stat --> Ctrl : 25 lignes (hors CAMES-04) + graine
   Ctrl -> Pdf : rendrePdf(logo UTT-LOKO, 25 lignes, double signature)
-  Pdf -> Aud : archiver PDF + calculer SHA-256 + AuditLog
-  Ctrl --> Dir : PDF officiel (remise en entretien humain Q18)
+  Pdf -> Aud : stocker PDF + pdf_sha256 + AuditLog
+  Ctrl --> Dir : PDF officiel (remise entretien humain Q18)
+  Dir -> Ctrl : POST /admin/syntheses-cames/{id}/verifier-integrite
+  Ctrl -> Aud : hash_equals(pdf_sha256, hash_file('sha256', pdf))
 end
 @enduml
