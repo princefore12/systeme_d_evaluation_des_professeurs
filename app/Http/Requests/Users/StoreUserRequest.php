@@ -50,14 +50,7 @@ class StoreUserRequest extends FormRequest
                 'max:150',
             ],
 
-            'filiere_id' => [
-                'nullable',
-                'integer',
-                'exists:filieres,id',
-                Rule::requiredIf(
-                    $this->input('role') === User::ROLE_EVALUATEUR
-                ),
-            ],
+            'filiere_id' => ['nullable'],
 
             'enseignant_lie_id' => [
                 'nullable',

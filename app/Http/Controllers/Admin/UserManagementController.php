@@ -44,9 +44,7 @@ class UserManagementController extends Controller
     ): RedirectResponse {
         $data = $request->validated();
 
-        if ($data['role'] !== User::ROLE_EVALUATEUR) {
-            $data['filiere_id'] = null;
-        }
+        $data['filiere_id'] = null;
 
         DB::transaction(function () use ($data, $audit, $request): void {
             $user = User::create($data);
@@ -77,9 +75,7 @@ class UserManagementController extends Controller
     ): RedirectResponse {
         $data = $request->validated();
 
-        if ($data['role'] !== User::ROLE_EVALUATEUR) {
-            $data['filiere_id'] = null;
-        }
+        $data['filiere_id'] = null;
 
         $this->ensureAtLeastOneActiveDirector(
             $user,
