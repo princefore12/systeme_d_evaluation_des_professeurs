@@ -5,117 +5,118 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Affectation;
 use App\Models\DesignationEvaluateur;
 use App\Models\FicheSequence;
-use App\Models\User;
+use App\Models\SeanceSequence;
 use App\Services\AuditLoggerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Téléchargement privé et audité des justificatifs stockés sur le disque local.
+ * Protégé contre toute traversée de répertoire et tout accès inter-périmètre.
+ */
 class AttachmentController extends Controller
 {
     public function __construct(
         private readonly AuditLoggerService $auditLogger,
     ) {}
 
-    /**
-     * Téléchargement privé du scan d'une fiche de séquence.
-     */
-   public function downloadFicheSequence(Request $request, Affectation $affectation): BinaryFileResponse
-{
-    $user = $request->user();
+    public function downloadFicheScan(Request $request, FicheSequence $ficheSequence): StreamedResponse
+    {
+        $ficheSequence->loadMissing('affectation.classe');
+        $user = $request->user();
 
-    abort_unless(
-        $user->hasRole(User::ROLE_DIRECTION_ITER, User::ROLE_EVALUATEUR),
-        403
-    );
+        abort_unless($user->canAccessAffectation($ficheSequence->affectation), 403, 'Accès refusé à cette fiche de séquence.');
 
-    if ($user->isEvaluateur()) {
-        abort_unless(
-            $user->canAccessAffectation($affectation),
-            403,
-            'Vous ne pouvez pas consulter cette fiche hors de votre filière.'
+        $path = $this->validatedLocalPath($ficheSequence->scan_fiche_path, 'fiches_sequences/', true);
+
+        $this->auditLogger->log(
+            action: 'download_scan_fiche_sequence',
+            user: $user,
+            cibleType: FicheSequence::class,
+            cibleId: $ficheSequence->id,
+            details: ['affectation_id' => $ficheSequence->affectation_id],
+            request: $request,
         );
+
+        return Storage::disk('local')->download($path, basename($path), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
     }
 
-    $fiche = $affectation->ficheSequence;
+    public function downloadSeanceScan(Request $request, SeanceSequence $seance): StreamedResponse
+    {
+        $seance->loadMissing('affectation.classe');
+        $user = $request->user();
 
-    abort_unless($fiche !== null, 404, 'Fiche de séquence introuvable.');
+        abort_unless($user->canAccessAffectation($seance->affectation), 403, 'Accès refusé à cette fiche de séance.');
 
-    $path = $fiche->scan_fiche_path;
+        $path = $this->validatedLocalPath($seance->scan_seance_path, 'fiches_sequences/seances/', true);
 
-    abort_unless(
-        is_string($path)
-        && str_starts_with($path, 'fiches_sequences/')
-        && basename($path) === substr($path, strlen('fiches_sequences/'))
-        && ! str_contains($path, '..'),
-        404,
-        'Chemin du fichier invalide.'
-    );
+        $this->auditLogger->log(
+            action: 'download_scan_seance_sequence',
+            user: $user,
+            cibleType: SeanceSequence::class,
+            cibleId: $seance->id,
+            details: ['affectation_id' => $seance->affectation_id],
+            request: $request,
+        );
 
-    $disk = Storage::disk('local');
+        return Storage::disk('local')->download($path, basename($path), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
+    }
 
-    abort_unless($disk->exists($path), 404, 'Fichier introuvable.');
-
-    $this->auditLogger->log(
-        'download_fiche_sequence',
-        $user,
-        FicheSequence::class,
-        $fiche->id,
-        ['affectation_id' => $affectation->id],
-        $request,
-    );
-
-    return $disk->download(
-        $path,
-        'fiche-sequence-'.$affectation->id.'.'.pathinfo($path, PATHINFO_EXTENSION),
-        ['X-Content-Type-Options' => 'nosniff'],
-    );
-}
-
-    /**
-     * Téléchargement privé de la lettre de désignation CAMES.
-     */
-    public function downloadDesignationLetter(Request $request, DesignationEvaluateur $designation): BinaryFileResponse
+    public function downloadDesignationLettre(Request $request, DesignationEvaluateur $designation): StreamedResponse
     {
         $user = $request->user();
 
         abort_unless(
             $user->isDirection() || $designation->user_id === $user->id,
             403,
-            'Vous ne pouvez pas télécharger cette lettre de désignation.'
+            'Accès refusé à cette lettre de désignation.'
         );
 
-        $path = $designation->fichier_lettre_path;
-
-        abort_unless(
-            is_string($path)
-            && str_starts_with($path, 'designations/')
-            && basename($path) === substr($path, strlen('designations/'))
-            && ! str_contains($path, '..'),
-            404,
-            'Chemin du fichier invalide.'
-        );
-
-        $disk = Storage::disk('local');
-
-        abort_unless($disk->exists($path), 404, 'Fichier introuvable.');
+        $path = $this->validatedLocalPath($designation->fichier_lettre_path, 'designations/', true);
 
         $this->auditLogger->log(
-            'download_lettre_designation',
-            $user,
-            DesignationEvaluateur::class,
-            $designation->id,
-            ['reference_lettre' => $designation->reference_lettre],
-            $request,
+            action: 'download_lettre_designation',
+            user: $user,
+            cibleType: DesignationEvaluateur::class,
+            cibleId: $designation->id,
+            details: ['reference_lettre' => $designation->reference_lettre],
+            request: $request,
         );
 
-        return $disk->download(
-            $path,
-            'lettre-designation-'.$designation->id.'.'.pathinfo($path, PATHINFO_EXTENSION),
-            ['X-Content-Type-Options' => 'nosniff'],
-        );
+        return Storage::disk('local')->download($path, basename($path), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
+    }
+
+    private function validatedLocalPath(?string $rawPath, string $allowedPrefix, bool $exactDir = false): string
+    {
+        $path = (string) ($rawPath ?? '');
+        $expectedDir = rtrim($allowedPrefix, '/');
+
+        if (
+            $path === ''
+            || ! str_starts_with($path, $allowedPrefix)
+            || ($exactDir && dirname($path) !== $expectedDir)
+            || str_contains($path, '..')
+            || str_contains($path, '\\')
+            || ! Storage::disk('local')->exists($path)
+        ) {
+            abort(404, 'Pièce justificative introuvable.');
+        }
+
+        return $path;
     }
 }
