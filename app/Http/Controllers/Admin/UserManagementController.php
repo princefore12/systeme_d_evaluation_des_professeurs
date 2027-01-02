@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
+use App\Models\Filiere;
 use App\Models\User;
 use App\Services\AuditLoggerService;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,7 @@ class UserManagementController extends Controller
                 ->paginate(25)
                 ->withQueryString(),
 
-            'filieres' => \App\Models\Filiere::orderBy('intitule')->get(),
+            'filieres' => Filiere::orderBy('intitule')->get(),
 
             'roles' => User::ROLES,
         ]);
