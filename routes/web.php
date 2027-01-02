@@ -9,10 +9,12 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignationEvaluateurController;
 use App\Http\Controllers\Admin\FicheSequenceController;
 use App\Http\Controllers\Admin\PlanActionPdcaController;
+use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReferentielController;
 use App\Http\Controllers\Admin\ResultatsController;
 use App\Http\Controllers\Admin\ScolariteImportController;
 use App\Http\Controllers\Admin\SyntheseCamesController;
+use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TokenVoteController;
 use Illuminate\Support\Facades\Route;
@@ -56,10 +58,38 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth'])
     ->group(function (): void {
-        // Espace opérationnel partagé : Directeur ITER & Responsable de Filière ITER (TC, I, IMT, EEA — L1 à L3)
+        // M2-1 : PROFIL PERSONNEL
+        // Accessible aux deux rôles ITER.
+        Route::middleware('role:direction_iter,evaluateur_responsable')->group(function (): void {
+            Route::get('/profil', [ProfileController::class, 'edit'])
+                ->name('profil.edit');
+
+            Route::put('/profil/mot-de-passe', [ProfileController::class, 'updatePassword'])
+                ->name('profil.password');
+        });
+
+        // M2-1 : GESTION DES COMPTES
+        // Réservée exclusivement au Directeur ITER.
+        Route::middleware('role:direction_iter')->group(function (): void {
+            Route::get('/utilisateurs', [UserManagementController::class, 'index'])
+                ->name('users.index');
+
+            Route::post('/utilisateurs', [UserManagementController::class, 'store'])
+                ->name('users.store');
+
+            Route::patch('/utilisateurs/{user}', [UserManagementController::class, 'update'])
+                ->name('users.update');
+
+            Route::post('/utilisateurs/{user}/toggle-actif', [UserManagementController::class, 'toggle'])
+                ->name('users.toggle');
+
+            Route::post('/utilisateurs/{user}/reset-password', [UserManagementController::class, 'resetPassword'])
+                ->name('users.reset-password');
+        });
+
+        // ESPACE OPÉRATIONNEL PARTAGÉ : DIRECTEUR ET RESPONSABLE ITER.
         Route::middleware('role:direction_iter,evaluateur_responsable')->group(function (): void {
             Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-
             // Référentiel & Imports CSV/XLSX
             Route::get('/referentiel', [ReferentielController::class, 'index'])->name('referentiel.index');
             Route::post('/referentiel/salles', [ReferentielController::class, 'storeSalle'])->name('referentiel.salles.store');
